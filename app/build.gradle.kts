@@ -33,7 +33,8 @@ android {
     }
 
     buildFeatures {
-        dataBinding = true // This line enables data binding
+        dataBinding = true
+        viewBinding = true// This line enables data binding
     }
 }
 

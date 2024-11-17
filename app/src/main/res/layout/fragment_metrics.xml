@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/green"
+    android:background="@color/white"
     tools:context=".MetricsFragment">
 
     <!-- TODO: Update blank fragment layout -->
@@ -13,6 +13,6 @@
         android:text="Metrics"
         android:gravity="center"
         android:textSize="30sp"
-        android:textColor="@color/white"/>
+        android:textColor="@color/green_700"/>
 
 </FrameLayout>
