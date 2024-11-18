@@ -52,13 +52,14 @@ public class SessionActivity extends AppCompatActivity {
     private boolean isGranted = false;
     private boolean isRecording = false;
     private boolean isPaused = false;
-    ActivityResultLauncher<String> requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
-            b -> {
-                SessionActivity.this.isGranted = b;
-            });
+    ActivityResultLauncher<String> requestPermissionLauncher;
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+            b -> {
+                SessionActivity.this.isGranted = b;
+            });
         binding = ActivitySessionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -101,20 +102,21 @@ public class SessionActivity extends AppCompatActivity {
         });
 
         File mediaPath = new File (getExternalCacheDir().getAbsolutePath() + "/media");
-        File[] files = mediaPath.listFiles();
+        if(mediaPath.exists()) {
+            File[] files = mediaPath.listFiles();
 
-        if(files.length > 0){
-            binding.imageView.setImageDrawable(Drawable.createFromPath(files[0].getPath()));
+            if (files.length > 0) {
+                binding.imageView.setImageDrawable(Drawable.createFromPath(files[0].getPath()));
+            }
+
+            if (files.length > 1) {
+                binding.imageView4.setImageDrawable(Drawable.createFromPath(files[1].getPath()));
+            }
+
+            if (files.length > 2) {
+                binding.imageView6.setImageDrawable(Drawable.createFromPath(files[2].getPath()));
+            }
         }
-
-        if(files.length > 1){
-            binding.imageView4.setImageDrawable(Drawable.createFromPath(files[1].getPath()));
-        }
-
-        if(files.length > 2){
-            binding.imageView6.setImageDrawable(Drawable.createFromPath(files[2].getPath()));
-        }
-
     }
 
     private void requestPermission() {
@@ -139,14 +141,18 @@ public class SessionActivity extends AppCompatActivity {
         recorder = new MediaRecorder();
 
         String absolutePath = Objects.requireNonNull(getExternalCacheDir()).getAbsolutePath();
-        path = String.format("%s/sessions/",absolutePath);
+        path = String.format("%s/sessions",absolutePath);
+        File pathCheck = new File(path);
+        if(!(pathCheck.exists() && pathCheck.isDirectory())) {
+            pathCheck.mkdir();
+        }
 
         Calendar calendar = Calendar.getInstance();
         SimpleDateFormat format = new SimpleDateFormat("yyyy_MM_dd");
         String date = format.format(Calendar.getInstance().getTime());
         int counter = 1;
         do {
-            String fileName = String.format("session_%s_%d", date,counter);
+            String fileName = String.format("/session_%s_%d", date,counter);
             file = new File(String.format("%s%s.mp3",path,fileName));
             if(file.exists()) {
                 counter++;
