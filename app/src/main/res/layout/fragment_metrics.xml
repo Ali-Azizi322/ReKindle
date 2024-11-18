@@ -1,18 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
-    tools:context=".MetricsFragment">
+    android:orientation="vertical"
+    android:background="@color/cardview_light_background"
+    android:padding="16dp">
 
-    <!-- TODO: Update blank fragment layout -->
-    <TextView
+    <!-- LineChart for session score over time -->
+    <com.github.mikephil.charting.charts.LineChart
+        android:id="@+id/line_chart"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:text="Metrics"
-        android:gravity="center"
-        android:textSize="30sp"
-        android:textColor="@color/green_700"/>
+        android:layout_height="300dp"
+        android:layout_marginBottom="16dp" />
 
-</FrameLayout>
+    <!-- Horizontal BarChart for Words Spoken per Minute -->
+    <com.github.mikephil.charting.charts.HorizontalBarChart
+        android:id="@+id/words_per_minute_chart"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Horizontal BarChart for Total Words Spoken -->
+    <com.github.mikephil.charting.charts.HorizontalBarChart
+        android:id="@+id/total_words_chart"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Horizontal BarChart for Prompts Spoken per Minute -->
+    <com.github.mikephil.charting.charts.HorizontalBarChart
+        android:id="@+id/prompts_per_minute_chart"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Horizontal BarChart for Total Prompts Spoken -->
+    <com.github.mikephil.charting.charts.HorizontalBarChart
+        android:id="@+id/total_prompts_chart"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- TextView to display the Finalized Score -->
+    <TextView
+        android:id="@+id/finalized_score_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/finalized_score_label"
+        android:textSize="18sp"
+        android:textColor="#000000"
+        android:layout_marginTop="16dp"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+
+</LinearLayout>

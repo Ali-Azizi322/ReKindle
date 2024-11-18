@@ -50,6 +50,7 @@ android {
 dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     implementation("androidx.navigation:navigation-fragment-ktx:2.3.5") // Navigation component
     implementation("androidx.navigation:navigation-ui-ktx:2.3.5") // Navigation UI component
     implementation(libs.activity)

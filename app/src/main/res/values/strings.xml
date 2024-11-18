@@ -2,6 +2,7 @@
     <string name="app_name">ReKindle</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="finalized_score_label">Finalized Score: %1$f</string>
     <string name="title_activity_session">SessionActivity</string>
     <string name="dummy_button">Dummy Button</string>
     <string name="dummy_content">DUMMY\nCONTENT</string>
