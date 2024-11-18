@@ -1,6 +1,9 @@
-plugins {
-    alias(libs.plugins.android.application)
+// build.gradle.kts (Module: app)
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt") // Apply kapt if you're using Kotlin
 }
 
 android {
@@ -33,16 +36,20 @@ android {
     }
 
     buildFeatures {
-        dataBinding = true // This line enables data binding
+        dataBinding = true
     }
 }
 
 dependencies {
-    implementation(libs.appcompat)
-    implementation(libs.material)
-    implementation("androidx.navigation:navigation-fragment-ktx:2.3.5") // Navigation component
-    implementation("androidx.navigation:navigation-ui-ktx:2.3.5") // Navigation UI component
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.ext.junit)
-    androidTestImplementation(libs.espresso.core)
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.9.0")
+    implementation("androidx.navigation:navigation-fragment-ktx:2.3.5")
+    implementation("androidx.navigation:navigation-ui-ktx:2.3.5")
+
+    // Room dependencies
+    implementation("androidx.room:room-runtime:2.5.0")
+    kapt("androidx.room:room-compiler:2.5.0") // Use kapt for Room's annotation processor
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
 }
