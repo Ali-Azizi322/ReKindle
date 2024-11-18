@@ -20,7 +20,7 @@
         <item name="android:windowBackground">@null</item>
     </style>
 
-    <style name="ThemeOverlay.ReKindle.FullscreenContainer" parent="">
+    <style name="ThemeOverlay.ReKindle.FullscreenContainer" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="fullscreenBackgroundColor">@color/white</item>
         <item name="fullscreenTextColor">@color/black</item>
     </style>

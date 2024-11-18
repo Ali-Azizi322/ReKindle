@@ -1,5 +1,6 @@
 package com.example.rekindle;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
@@ -21,20 +22,19 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
+    private ArrayList<Patient> patientList;
+    private PatientAdapter patientAdapter;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot()); // Set your main activity layout here
 
-        BottomNavigationView bottomNavigationView = binding.bottomNavigationView;
-        bottomNavigationView.setOnNavigationItemSelectedListener(item -> {
-            Fragment selectedFragment = null;
         // Initialize RecyclerView
         patientList = new ArrayList<>();
         patientAdapter = new PatientAdapter(patientList);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(patientAdapter);
+        binding.recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        binding.recyclerView.setAdapter(patientAdapter);
 
         // Set default fragment (e.g., UserFragment)
         loadFragment(new UserFragment());
@@ -48,16 +48,20 @@ public class MainActivity extends AppCompatActivity {
 
                 if (itemId == R.id.nav_user) {
                     selectedFragment = new UserFragment();
-                    fabAddPatient.setVisibility(View.GONE); // Hide FAB
+                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 } else if (itemId == R.id.nav_switch) {
                     selectedFragment = new SwitchFragment();
-                    fabAddPatient.setVisibility(View.VISIBLE); // Show FAB
+                    binding.fabAddPatient.setVisibility(View.VISIBLE); // Show FAB
+                } else if (itemId == R.id.nav_check) {
+                    Intent i = new Intent(MainActivity.this,SessionActivity.class);
+                    startActivity(i);
+
                 } else if (itemId == R.id.nav_metrics) {
                     selectedFragment = new MetricsFragment();
-                    fabAddPatient.setVisibility(View.GONE); // Hide FAB
+                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 } else if (itemId == R.id.nav_media) {
                     selectedFragment = new MediaFragment();
-                    fabAddPatient.setVisibility(View.GONE); // Hide FAB
+                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 }
 
                 if (selectedFragment != null) {
@@ -69,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // FAB click listener (opens AddPatientActivity)
-        fabAddPatient.setOnClickListener(new View.OnClickListener() {
+        binding.fabAddPatient.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Intent intent = new Intent(MainActivity.this, AddPatientActivity.class);
@@ -85,18 +89,7 @@ public class MainActivity extends AppCompatActivity {
                 .commit();
     }
 
-        // Load the default fragment
-        if (savedInstanceState == null) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_user);
-        }
 
-        FloatingActionButton floatingActionButton = binding.floatingActionButton;
-        floatingActionButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SessionActivity.class));
-            }
-        });
     // Method to add a new patient to the list and notify the adapter
     public void addPatient(Patient patient) {
         patientList.add(patient);

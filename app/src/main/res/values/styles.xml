@@ -4,6 +4,13 @@
         <item name="android:background">@color/black_overlay</item>
     </style>
 
+    <style name="SessionActivityScreen" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/green_400</item>
+        <item name="colorPrimaryDark">@color/green_700</item>
+        <item name="colorAccent">@color/purple_500</item>
+        <item name="android:background">@color/black_overlay</item>
+    </style>
+
     <style name="Widget.Theme.ReKindle.ButtonBar.Fullscreen" parent="">
         <item name="android:background">@color/black_overlay</item>
         <item name="android:buttonBarStyle">?android:attr/buttonBarStyle</item>

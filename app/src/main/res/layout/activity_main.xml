@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/green"
     tools:context=".MainActivity">
 
     <!-- FrameLayout to load different fragments -->
@@ -27,8 +25,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        app:menu="@menu/bottom_nav_menu"
-        app:labelVisibilityMode="labeled" />
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_nav_menu" />
 
     <!-- Floating Action Button to Add Patient -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -37,10 +35,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center|bottom"
         android:layout_marginBottom="90dp"
-        android:src="@drawable/baseline_add_24"
         android:contentDescription="Add Patient"
+        android:src="@drawable/baseline_add_24"
+        android:visibility="gone"
         app:backgroundTint="@color/white"
-        app:tint="@color/black"
-        android:visibility="gone" /> <!-- Initially hidden, only shown on Switch tab -->
+        app:tint="@color/black" /> <!-- Initially hidden, only shown on Switch tab -->
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

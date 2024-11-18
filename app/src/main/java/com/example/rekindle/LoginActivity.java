@@ -58,7 +58,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private boolean isValidUser(String loginId, String password) {
-        return loginId.equals("testinguser") && password.equals("password123");
+        return loginId.equals("user") && password.equals("1234");
     }
 
     private void startMainActivity() {
