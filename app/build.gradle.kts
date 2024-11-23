@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.rekindle"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -83,7 +83,11 @@ dependencies {
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
 
-    implementation("com.google.firebase:firebase-auth:22.1.1") // Firebase Authentication
-    implementation("com.google.firebase:firebase-database:20.2.2") // For Realtime Database
-    implementation("com.google.firebase:firebase-firestore:24.7.1") // For Cloud Firestore
+    implementation(platform("com.google.firebase:firebase-bom:33.6.0"))
+
+    // Declare the Firebase libraries without versions
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-database")
+    implementation("com.google.firebase:firebase-analytics")
+
 }

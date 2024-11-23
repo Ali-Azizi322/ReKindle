@@ -49,6 +49,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".RegistrationActivity" />
+
         <activity
             android:name=".MainActivity"
             android:exported="false" />

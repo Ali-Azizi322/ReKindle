@@ -2,12 +2,15 @@ package com.example.rekindle;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+
+// Import Firebase Authentication
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -15,7 +18,10 @@ public class LoginActivity extends AppCompatActivity {
     private EditText loginIdInput;
     private EditText passwordInput;
     private Button loginButton;
+    private Button registerButton;
     private ProgressBar progressBar;
+
+    private FirebaseAuth mAuth; // Firebase Auth instance
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,15 +31,32 @@ public class LoginActivity extends AppCompatActivity {
         loginIdInput = findViewById(R.id.loginIdInput);
         passwordInput = findViewById(R.id.passwordInput);
         loginButton = findViewById(R.id.loginButton);
+        registerButton = findViewById(R.id.registerButton);
         progressBar = findViewById(R.id.progressBar);
 
+        // Initialize Firebase Auth
+        mAuth = FirebaseAuth.getInstance();
+
+        // Check if user is already logged in
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser != null) {
+            startMainActivity();
+        }
+
         loginButton.setOnClickListener(v -> attemptLogin());
+
+        // Navigate to RegistrationActivity
+        registerButton.setOnClickListener(v -> {
+            Intent intent = new Intent(this, RegistrationActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void attemptLogin() {
         String loginId = loginIdInput.getText().toString().trim();
         String password = passwordInput.getText().toString().trim();
 
+        // Input validation
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(loginId).matches() && loginId.length() < 4) {
             loginIdInput.setError("Please enter a valid email or username");
             return;
@@ -46,20 +69,23 @@ public class LoginActivity extends AppCompatActivity {
         progressBar.setVisibility(View.VISIBLE);
         loginButton.setEnabled(false);
 
-        new Handler().postDelayed(() -> {
-            if (isValidUser(loginId, password)) {
-                startMainActivity();
-            } else {
-                showError("Incorrect username or password");
-            }
-            progressBar.setVisibility(View.GONE);
-            loginButton.setEnabled(true);
-        }, 1000);
+        // Authenticate with Firebase
+        mAuth.signInWithEmailAndPassword(loginId, password)
+                .addOnCompleteListener(this, task -> {
+                    progressBar.setVisibility(View.GONE);
+                    loginButton.setEnabled(true);
+                    if (task.isSuccessful()) {
+                        // Sign in success
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        startMainActivity();
+                    } else {
+                        // If sign in fails, display a message to the user.
+                        showError("Authentication Failed: " + task.getException().getMessage());
+                    }
+                });
     }
 
-    private boolean isValidUser(String loginId, String password) {
-        return loginId.equals("user") && password.equals("1234");
-    }
+    // Remove the isValidUser method if it exists
 
     private void startMainActivity() {
         Intent intent = new Intent(this, MainActivity.class);
