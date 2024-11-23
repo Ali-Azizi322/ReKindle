@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 
+    id("com.google.gms.google-services")
+
 }
 
 android {
@@ -80,4 +82,8 @@ dependencies {
     androidTestImplementation(libs.ui.test.junit4)
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
+
+    implementation("com.google.firebase:firebase-auth:22.1.1") // Firebase Authentication
+    implementation("com.google.firebase:firebase-database:20.2.2") // For Realtime Database
+    implementation("com.google.firebase:firebase-firestore:24.7.1") // For Cloud Firestore
 }
