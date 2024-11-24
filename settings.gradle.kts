@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ReKindle"
-include(":app")
+include(":app", ":ReKindle")  // Add ':ReKindle' if it's a separate module

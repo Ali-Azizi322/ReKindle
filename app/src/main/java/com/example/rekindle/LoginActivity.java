@@ -37,12 +37,7 @@ public class LoginActivity extends AppCompatActivity {
         // Initialize Firebase Auth
         mAuth = FirebaseAuth.getInstance();
 
-        // Check if user is already logged in
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser != null) {
-            startMainActivity();
-        }
-
+        // Ensure that login button works even if the user is already authenticated
         loginButton.setOnClickListener(v -> attemptLogin());
 
         // Navigate to RegistrationActivity
@@ -84,8 +79,6 @@ public class LoginActivity extends AppCompatActivity {
                     }
                 });
     }
-
-    // Remove the isValidUser method if it exists
 
     private void startMainActivity() {
         Intent intent = new Intent(this, MainActivity.class);

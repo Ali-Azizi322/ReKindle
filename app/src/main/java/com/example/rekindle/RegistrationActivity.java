@@ -8,7 +8,6 @@ import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
-// Import Firebase Authentication
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -27,6 +26,7 @@ public class RegistrationActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_registration);
 
+        // Initialize views
         emailInput = findViewById(R.id.emailInput);
         passwordInput = findViewById(R.id.passwordInput);
         registerButton = findViewById(R.id.registerButton);
@@ -35,9 +35,11 @@ public class RegistrationActivity extends AppCompatActivity {
         // Initialize Firebase Auth
         mAuth = FirebaseAuth.getInstance();
 
+        // Set up onClickListener for the register button
         registerButton.setOnClickListener(v -> registerUser());
     }
 
+    // Function to handle user registration
     private void registerUser() {
         String email = emailInput.getText().toString().trim();
         String password = passwordInput.getText().toString().trim();
@@ -52,14 +54,17 @@ public class RegistrationActivity extends AppCompatActivity {
             return;
         }
 
+        // Show progress bar while registering
         progressBar.setVisibility(View.VISIBLE);
         registerButton.setEnabled(false);
 
         // Create user with Firebase Auth
         mAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
+                    // Hide progress bar after completion
                     progressBar.setVisibility(View.GONE);
                     registerButton.setEnabled(true);
+
                     if (task.isSuccessful()) {
                         // Registration success
                         FirebaseUser user = mAuth.getCurrentUser();
@@ -74,6 +79,7 @@ public class RegistrationActivity extends AppCompatActivity {
                                         }
                                     });
                         }
+                        // Redirect to main activity after successful registration
                         startMainActivity();
                     } else {
                         // If registration fails, display a message to the user.
@@ -82,12 +88,14 @@ public class RegistrationActivity extends AppCompatActivity {
                 });
     }
 
+    // Function to start MainActivity after successful registration
     private void startMainActivity() {
         Intent intent = new Intent(this, MainActivity.class);
         startActivity(intent);
         finish();
     }
 
+    // Function to show error messages
     private void showError(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
