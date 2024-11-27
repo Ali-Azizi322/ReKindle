@@ -5,6 +5,7 @@ import static android.app.Activity.RESULT_OK;
 import android.content.Context;
 import android.content.Intent;
 import androidx.core.content.ContextCompat;
+import java.util.UUID;
 
 import android.database.Cursor;
 import android.media.MediaRecorder;
@@ -35,6 +36,12 @@ import java.util.Objects;
 import com.example.rekindle.MediaAdapter;
 import com.example.rekindle.databinding.FragmentMediaBinding;
 
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+
+
 public class MediaFragment extends Fragment {
 
     private FragmentMediaBinding binding;
@@ -42,7 +49,8 @@ public class MediaFragment extends Fragment {
     private RecyclerView recyclerView;
     private MediaAdapter mediaAdapter;
     private List<MediaItem> mediaList = new ArrayList<>(); // List to hold media URIs
-
+    private FirebaseStorage firebaseStorage;
+    private DatabaseReference databaseReference;
     public MediaFragment() {
         // Required empty public constructor
     }
@@ -52,6 +60,10 @@ public class MediaFragment extends Fragment {
                              Bundle savedInstanceState) {
         // Inflate the layout for this fragment
         binding = FragmentMediaBinding.inflate(inflater, container, false);
+
+        // Initialize Firebase
+        firebaseStorage = FirebaseStorage.getInstance();
+        databaseReference = FirebaseDatabase.getInstance().getReference("media");
 
         // Initialize RecyclerView and set LayoutManager
         binding.mediaRecyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3)); // 3 columns for media items
@@ -74,85 +86,77 @@ public class MediaFragment extends Fragment {
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_MEDIA_REQUEST && resultCode == RESULT_OK) {
-            if (data != null) {
-                Uri mediaUri = data.getData(); // Get URI of selected media
-                if (mediaUri != null) {
-                    // Add selected media to the list
-                    mediaList.add(new MediaItem(mediaUri.toString()));
-                    mediaAdapter.notifyDataSetChanged(); // Notify adapter to refresh the view
-                    try {
-                        addToCache(getRealPathFromURI(mediaUri, getContext()));
-                    } catch (FileNotFoundException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
+        if (requestCode == PICK_MEDIA_REQUEST && resultCode == RESULT_OK && data != null) {
+            Uri mediaUri = data.getData();
+            if (mediaUri != null) {
+                uploadMediaToFirebase(mediaUri);
             }
         } else {
             Toast.makeText(getContext(), "Failed to pick media", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void addToCache(String path) throws FileNotFoundException {
-        File src = new File(path);
-        String cachePath = Objects.requireNonNull(requireContext().getExternalCacheDir()).getAbsolutePath();
-        int counter = 0;
-        File des = new File(String.format("%s/media/media_%d", cachePath, counter));
-        if(!des.exists()) {
-            des.getParentFile().mkdir();
-        }
-        do {
-            if(des.exists()) {
-                counter++;
-                des = new File(String.format("%s/media/media_%d", cachePath, counter));
-            }
-        } while (des.exists());
+    private void uploadMediaToFirebase(Uri mediaUri) {
+        // Generate a unique file name for the uploaded media
+        String fileName = UUID.randomUUID().toString();
+        StorageReference mediaRef = FirebaseStorage.getInstance().getReference().child("media/" + fileName);
 
-        InputStream in = new FileInputStream(src);
-        try {
-            OutputStream out = new FileOutputStream(des);
-            try {
-                // Transfer bytes from in to out
-                byte[] buf = new byte[1024];
-                int len;
-                while ((len = in.read(buf)) > 0) {
-                    out.write(buf, 0, len);
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        // Upload the media file to Firebase Storage
+        mediaRef.putFile(mediaUri)
+                .addOnSuccessListener(taskSnapshot -> {
+                    // Get the download URL after the upload completes successfully
+                    mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                                // Successfully retrieved the download URL
+                                String downloadUrl = uri.toString();
+                                saveMediaUrlToDatabase(downloadUrl);
+                                // Optional: Show a success message
+                                Toast.makeText(getContext(), "Upload successful!", Toast.LENGTH_SHORT).show();
+                            })
+                            .addOnFailureListener(e -> {
+                                // Handle failure in getting the download URL
+                                Toast.makeText(getContext(), "Failed to get download URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                            });
+                })
+                .addOnFailureListener(e -> {
+                    // Handle failure in uploading the file
+                    Toast.makeText(getContext(), "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
     }
 
-    private String getRealPathFromURI(Uri uri, Context context) {
-        Cursor returnCursor = context.getContentResolver().query(uri, null, null, null, null);
-        int nameIndex =  Objects.requireNonNull(returnCursor).getColumnIndex(OpenableColumns.DISPLAY_NAME);
-        int sizeIndex = returnCursor.getColumnIndex(OpenableColumns.SIZE);
-        returnCursor.moveToFirst();
-        String name = returnCursor.getString(nameIndex);
-        String size = String.valueOf(returnCursor.getLong(sizeIndex));
-        File file = new File(context.getFilesDir(), name);
-        try {
-            InputStream inputStream = context.getContentResolver().openInputStream(uri);
-            OutputStream outputStream = new FileOutputStream(file);
-            int read = 0;
-            int maxBufferSize = 1 * 1024 * 1024;
-            int bytesAvailable = inputStream.available();
-            int bufferSize = Math.min(bytesAvailable, maxBufferSize);
-            byte[] buffers = new byte[bufferSize];
-            while ((read = inputStream.read(buffers)) != -1) {
-                outputStream.write(buffers, 0, read);
-            }
-            inputStream.close();
-            outputStream.close();
 
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+    private void saveMediaToDatabase(String downloadUrl) {
+        String mediaId = databaseReference.push().getKey();
+        if (mediaId != null) {
+            databaseReference.child(mediaId).setValue(downloadUrl)
+                    .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Media saved to database!", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e -> Toast.makeText(getContext(), "Database error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
         }
-        return file.getAbsolutePath();
+    }
+    private void saveMediaUrlToDatabase(String downloadUrl) {
+        // Get a reference to your Firebase Realtime Database
+        DatabaseReference database = FirebaseDatabase.getInstance().getReference();
+
+        // Generate a unique ID for each media item (this could be the same UUID or other identifier)
+        String mediaId = UUID.randomUUID().toString();
+
+        // Create a new media item object or a map (you can also use a model class)
+        MediaItem mediaItem = new MediaItem(downloadUrl);  // Assuming MediaItem has a constructor for downloadUrl
+
+        // Save the media item to the "media" node in Firebase Realtime Database
+        database.child("media").child(mediaId).setValue(mediaItem)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(getContext(), "Media URL saved successfully", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(getContext(), "Failed to save media URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+    }
+    private String getFileName(Uri uri) {
+        Cursor cursor = getContext().getContentResolver().query(uri, null, null, null, null);
+        int nameIndex = Objects.requireNonNull(cursor).getColumnIndex(OpenableColumns.DISPLAY_NAME);
+        cursor.moveToFirst();
+        String fileName = cursor.getString(nameIndex);
+        cursor.close();
+        return fileName;
     }
 }
