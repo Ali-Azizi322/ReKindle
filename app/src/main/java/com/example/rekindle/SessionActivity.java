@@ -29,11 +29,26 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
+import android.webkit.MimeTypeMap;
+import android.widget.ImageView;
+import android.widget.MediaController;
+import android.widget.VideoView;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.request.RequestOptions;
 import com.example.rekindle.databinding.ActivitySessionBinding;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.ListResult;
+import com.google.firebase.storage.StorageMetadata;
+import com.google.firebase.storage.StorageReference;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URLConnection;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
@@ -52,14 +67,16 @@ public class SessionActivity extends AppCompatActivity {
     private boolean isGranted = false;
     private boolean isRecording = false;
     private boolean isPaused = false;
+    private StorageReference storage;
     ActivityResultLauncher<String> requestPermissionLauncher;
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+        requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
             b -> {
                 SessionActivity.this.isGranted = b;
             });
+        storage = FirebaseStorage.getInstance().getReference();
         binding = ActivitySessionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -101,22 +118,51 @@ public class SessionActivity extends AppCompatActivity {
 
         });
 
-        File mediaPath = new File (getExternalCacheDir().getAbsolutePath() + "/media");
-        if(mediaPath.exists()) {
-            File[] files = mediaPath.listFiles();
+        StorageReference mediaRef = storage.child("media");
+        Task<ListResult> result = mediaRef.listAll().addOnSuccessListener(new OnSuccessListener<ListResult>() {
+            @Override
+            public void onSuccess(ListResult listResult) {
+                for (StorageReference item : listResult.getItems()) {
+                    item.getMetadata().addOnSuccessListener(new OnSuccessListener<StorageMetadata>() {
+                        @Override
+                        public void onSuccess(StorageMetadata storageMetadata) {
+                            String type = storageMetadata.getContentType();
+                            if (type.startsWith("image")) {
+                                ImageView view = new ImageView(SessionActivity.this);
+                                view.setLayoutParams(binding.imageView.getLayoutParams());
+                                RequestOptions requestOption = new RequestOptions()
+                                        .placeholder(R.drawable.baseline_account_box_24)
+                                        .error(R.drawable.baseline_add_24)
+                                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                                        .priority(Priority.HIGH)
+                                        .dontAnimate()
+                                        .dontTransform();
 
-            if (files.length > 0) {
-                binding.imageView.setImageDrawable(Drawable.createFromPath(files[0].getPath()));
-            }
+                                Glide
+                                        .with(SessionActivity.this)
+                                        .load(item.getDownloadUrl())
+                                        .apply(requestOption)
+                                        .thumbnail(0.1f)
+                                        .into(view);
+                                binding.mediaHolder.addView(view);
+                            }
+                            if (type.startsWith("video")) {
+                                VideoView view = new VideoView(SessionActivity.this);
+                                view.setLayoutParams(binding.imageView.getLayoutParams());
+                                view.setVideoURI(item.getDownloadUrl().getResult());
+                                binding.mediaHolder.addView(view);
 
-            if (files.length > 1) {
-                binding.imageView4.setImageDrawable(Drawable.createFromPath(files[1].getPath()));
-            }
+                                MediaController mediaController = new MediaController(SessionActivity.this);
+                                mediaController.setAnchorView(view);
+                                mediaController.setMediaPlayer(view);
 
-            if (files.length > 2) {
-                binding.imageView6.setImageDrawable(Drawable.createFromPath(files[2].getPath()));
+                                view.setMediaController(mediaController);
+                            }
+                        }
+                    });
+                }
             }
-        }
+        });
     }
 
     private void requestPermission() {
@@ -153,7 +199,7 @@ public class SessionActivity extends AppCompatActivity {
         int counter = 1;
         do {
             String fileName = String.format("/session_%s_%d", date,counter);
-            file = new File(String.format("%s%s.mp3",path,fileName));
+            file = new File(String.format("%s%s.awb",path,fileName));
             if(file.exists()) {
                 counter++;
             }
@@ -161,8 +207,9 @@ public class SessionActivity extends AppCompatActivity {
 
 
         recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-        recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-        recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+        recorder.setOutputFormat(MediaRecorder.OutputFormat.AMR_WB);
+        recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB);
+        recorder.setAudioSamplingRate(16000);
         recorder.setMaxDuration(58000);
         recorder.setOutputFile(file.getAbsolutePath());
         recorder.setOnInfoListener((mr, what, extra) -> {
