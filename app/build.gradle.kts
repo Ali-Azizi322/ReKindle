@@ -62,6 +62,7 @@ dependencies {
     implementation("io.grpc:grpc-okhttp:1.38.1")
     implementation("io.grpc:grpc-stub:1.38.1")
     implementation("com.google.api:gax:1.58.8")
+    implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.activity.compose)
     implementation(platform(libs.compose.bom))

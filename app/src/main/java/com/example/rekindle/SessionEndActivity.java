@@ -1,6 +1,7 @@
 package com.example.rekindle;
 
 import android.content.Intent;
+import android.media.MediaMetadataRetriever;
 import android.os.Bundle;
 import android.view.View;
 
@@ -31,6 +32,8 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Calendar;
+import java.util.concurrent.TimeUnit;
 
 public class SessionEndActivity extends AppCompatActivity {
 
@@ -38,6 +41,7 @@ public class SessionEndActivity extends AppCompatActivity {
     private SpeechClient speechClient;
     private Thread recordingThread;
     private int wordCount = 0;
+    private int tokenCount = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,24 +51,26 @@ public class SessionEndActivity extends AppCompatActivity {
         initializeClient();
         String filePath = "";
         Bundle extras = getIntent().getExtras();
-        if(extras != null) {
+        if (extras != null) {
             filePath = extras.getString("filePath");
         }
-        if (filePath != ""){
+        if (filePath != "") {
             transcribeRecording(filePath);
         }
-        File transcription = new File(filePath.substring(0,filePath.length()-4) + ".txt");
-        if(!transcription.exists()) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        retriever.setDataSource(filePath);
+        String timeString = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+        Long duration = Long.parseLong(timeString) / 1000;
+        File transcription = new File(filePath.substring(0, filePath.length() - 4) + ".txt");
+        if (!transcription.exists()) {
             wordCount = -1;
-        }
-
-        else{
+        } else {
             try {
                 FileReader reader = new FileReader(transcription);
                 BufferedReader buf = new BufferedReader(reader);
                 String line = buf.readLine();
                 wordCount = 0;
-                while(line != null){
+                while (line != null) {
                     wordCount += line.split("\\s+").length;
                     line = buf.readLine();
                 }
@@ -76,13 +82,30 @@ public class SessionEndActivity extends AppCompatActivity {
             }
         }
 
-        binding.wordCount.setText(String.format("Word Count: %d", wordCount));
+        tokenCount = wordCount / 2;
+        //setFinalScore(wordCount, tokenCount, duration);
 
         binding.continueButton.setOnClickListener((View v) -> {
             Intent i = new Intent(SessionEndActivity.this, MainActivity.class);
             startActivity(i);
         });
     }
+
+//    private void setFinalScore(int wordCount, int tokenCount, Long duration) {
+//        binding.wordCount.setText(String.format("Word Count: %d", wordCount));
+//        binding.tokenCount.setText(String.format("Word Count: %d", tokenCount));
+//        binding.duration.setText(String.format("%02d:%02d:%02d",
+//                TimeUnit.SECONDS.toHours(duration),
+//                TimeUnit.SECONDS.toMinutes(duration) -
+//                        TimeUnit.HOURS.toMinutes(TimeUnit.SECONDS.toHours(duration)), // The change is in this line
+//                TimeUnit.SECONDS.toSeconds(duration) -
+//                        TimeUnit.MINUTES.toSeconds(TimeUnit.SECONDS.toMinutes(duration))));
+//        float score = Math.min((2 * tokenCount + wordCount) / (30 * (duration.intValue() / 60)), 10);
+//
+//        binding.scoreBar.setProgress((int) (score*10));
+//        binding.scoreText.setText(String.format("%.1f", score));
+//
+//    }
 
     private void initializeClient() {
         try {
@@ -97,7 +120,7 @@ public class SessionEndActivity extends AppCompatActivity {
     //code here was modified from tutorial by Android in Flow https://github.com/satyendrababu/SpeechToTextUsingGoogleCloudAPI
     private void transcribeRecording(String filePath) {
         File file = new File(filePath);
-        File output = new File(filePath.substring(0,filePath.length() - 4) + ".txt");
+        File output = new File(filePath.substring(0, filePath.length() - 4) + ".txt");
         FileOutputStream writer = null;
         try {
             if (!output.exists()) {
@@ -118,60 +141,33 @@ public class SessionEndActivity extends AppCompatActivity {
         }
         ByteString data = ByteString.copyFrom(bytes);
         try {
-            FileOutputStream finalWriter = writer;
-            recordingThread = new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        RecognizeRequest req = RecognizeRequest.newBuilder().
-                                setConfig(
-                                    RecognitionConfig.newBuilder()
-                                        .setEncoding(RecognitionConfig.AudioEncoding.AMR_WB)
-                                        .setLanguageCode("en-us")
-                                        .setSampleRateHertz(16000)
-                                        .build()
-                                )
-                                .setAudio(
-                                    RecognitionAudio.newBuilder()
-                                        .setContent(data)
-                                        .build()
-                                ).build();
-                        RecognizeResponse response = speechClient.recognize(req);
-
-                        for (SpeechRecognitionResult result : response.getResultsList()) {
-                            String transcript = result.getAlternatives(0).getTranscript();
-                            finalWriter.write(transcript.getBytes());
-                        }
-                    } catch (Exception e) {
-                        binding.wordCount.setText(e.toString());
-                    }
-                }
-            });
-            recordingThread.start();
+            RecognizeRequest req = RecognizeRequest.newBuilder().
+                    setConfig(
+                            RecognitionConfig.newBuilder()
+                                    .setEncoding(RecognitionConfig.AudioEncoding.AMR_WB)
+                                    .setLanguageCode("en-us")
+                                    .setSampleRateHertz(16000)
+                                    .build()
+                    )
+                    .setAudio(
+                            RecognitionAudio.newBuilder()
+                                    .setContent(data)
+                                    .build()
+                    ).build();
+            RecognizeResponse response = speechClient.recognize(req);
+            for (SpeechRecognitionResult result : response.getResultsList()) {
+                String transcript = result.getAlternatives(0).getTranscript();
+                writer.write(transcript.getBytes());
+            }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            binding.wordCount.setText(e.toString());
+            binding.wordCount.setTextSize(10);
         }
-        try{
+        try {
             writer.close();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
-//    private RecognizeRequest createRecognizeRequestFromVoice(ByteString audioData) {
-//        RecognitionAudio audioBytes = RecognitionAudio.newBuilder().setContent(audioData).build();
-//        RecognitionConfig config = RecognitionConfig.newBuilder()
-//                .setEncoding(RecognitionConfig.AudioEncoding.AMR_WB)
-//                .setSampleRateHertz(16000)
-//                .setLanguageCode("en-US")
-//                .build();
-//        RecognizeRequest req = RecognizeRequest.newBuilder()
-//                .setConfig(config)
-//                .setAudio(audioBytes)
-//                .build();
-//        if(req == null) {
-//            binding.wordCount.setTextColor(getResources().getColor(R.color.green_700));
-//        }
-//        return req;
-//    }
 }
