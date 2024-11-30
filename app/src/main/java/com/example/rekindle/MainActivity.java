@@ -11,36 +11,29 @@ import androidx.fragment.app.Fragment;
 
 import com.example.rekindle.databinding.ActivityMainBinding;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.FirebaseDatabase;
-
-import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
-    private ArrayList<Patient> patientList;
-    private PatientAdapter patientAdapter;
 
     @Override
-
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-// Write a message to the database
-        FirebaseDatabase database = FirebaseDatabase.getInstance();
-        DatabaseReference myRef = database.getReference("message");
 
-        myRef.setValue("Hello, World again!");
         // Initialize Firebase
-        FirebaseApp.initializeApp(this);
+        FirebaseDatabase.getInstance(); // For Realtime Database
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+
+        if (auth.getCurrentUser() == null) {
+            // Redirect to Login if user is not authenticated
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot()); // Set your main activity layout here
-
-        // Initialize RecyclerView
-        patientList = new ArrayList<>();
-        patientAdapter = new PatientAdapter(patientList);
-        binding.recyclerView.setAdapter(patientAdapter);
+        setContentView(binding.getRoot());
 
         // Set default fragment (e.g., UserFragment)
         loadFragment(new UserFragment());
@@ -89,11 +82,5 @@ public class MainActivity extends AppCompatActivity {
         getSupportFragmentManager().beginTransaction()
                 .replace(R.id.frame_layout, fragment)
                 .commit();
-    }
-
-    // Method to add a new patient to the list and notify the adapter
-    public void addPatient(Patient patient) {
-        patientList.add(patient);
-        patientAdapter.notifyItemInserted(patientList.size() - 1);  // Notify adapter of the new item
     }
 }
