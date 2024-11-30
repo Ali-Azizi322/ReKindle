@@ -48,16 +48,17 @@
         app:layout_constraintStart_toEndOf="@+id/record_button" />
 
     <HorizontalScrollView
+        android:id="@+id/scrollView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
         android:contentDescription="@string/hello_blank_fragment"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintHeight_default="percent"
         app:layout_constraintHeight_percent="0.4"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.0">
 
         <LinearLayout
@@ -75,7 +76,7 @@
                 android:layout_weight="1"
                 android:visibility="gone"
                 app:srcCompat="@drawable/ic_launcher_background"
-                tools:visibility="gone" />
+                tools:visibility="visible" />
 
         </LinearLayout>
     </HorizontalScrollView>
@@ -84,8 +85,8 @@
         android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="171dp"
-        android:layout_marginBottom="71dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="72dp"
         android:text="TextView"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

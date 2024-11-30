@@ -5,7 +5,9 @@ import android.annotation.SuppressLint;
 import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -20,6 +22,7 @@ import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,19 +31,30 @@ import android.provider.MediaStore;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.webkit.MimeTypeMap;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.MediaController;
+import android.widget.Toast;
 import android.widget.VideoView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.Target;
 import com.example.rekindle.databinding.ActivitySessionBinding;
+import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.ListResult;
 import com.google.firebase.storage.StorageMetadata;
@@ -51,6 +65,7 @@ import java.io.IOException;
 import java.net.URLConnection;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -69,6 +84,8 @@ public class SessionActivity extends AppCompatActivity {
     private boolean isPaused = false;
     private StorageReference storage;
     ActivityResultLauncher<String> requestPermissionLauncher;
+
+    @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -76,9 +93,11 @@ public class SessionActivity extends AppCompatActivity {
             b -> {
                 SessionActivity.this.isGranted = b;
             });
+
         storage = FirebaseStorage.getInstance().getReference();
         binding = ActivitySessionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        getActionBar().setTitle("Press record to start");
 
         binding.recordButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -88,12 +107,14 @@ public class SessionActivity extends AppCompatActivity {
                         if(resumeRecording()) {
                             isPaused = false;
                             binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.white)));
+                            getActionBar().setTitle("Recording");
                         }
                     }
                     else {
                         if(pauseRecording()) {
                             isPaused = true;
                             binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.black)));
+                            getActionBar().setTitle("Paused");
                         }
                     }
                 } else {
@@ -103,6 +124,7 @@ public class SessionActivity extends AppCompatActivity {
                         startRecording();
                         isRecording = true;
                         isPaused = false;
+                        getActionBar().setTitle("Recording");
                     }
                 }
             }
@@ -111,23 +133,34 @@ public class SessionActivity extends AppCompatActivity {
         binding.stopButton.setOnClickListener(v -> {
             if(isRecording) {
                 stopRecording();
+                Intent i = new Intent(SessionActivity.this, SessionEndActivity.class);
+                i.putExtra("filePath", file.getAbsolutePath());
+                startActivity(i);
             }
-            Intent i = new Intent(SessionActivity.this, SessionEndActivity.class);
-            i.putExtra("filePath", file.getAbsolutePath());
-            startActivity(i);
+            else {
+                Toast.makeText(this, "Session cannot end without recording", Toast.LENGTH_SHORT)
+                        .show();
+            }
 
         });
 
+
+        setMedia();
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private void setMedia() {
         StorageReference mediaRef = storage.child("media");
-        Task<ListResult> result = mediaRef.listAll().addOnSuccessListener(new OnSuccessListener<ListResult>() {
-            @Override
-            public void onSuccess(ListResult listResult) {
-                for (StorageReference item : listResult.getItems()) {
-                    item.getMetadata().addOnSuccessListener(new OnSuccessListener<StorageMetadata>() {
-                        @Override
-                        public void onSuccess(StorageMetadata storageMetadata) {
-                            String type = storageMetadata.getContentType();
-                            if (type.startsWith("image")) {
+        mediaRef.listAll().onSuccessTask(listResult -> {
+            List<Task<View>> getTasks = listResult.getItems()
+                .stream()
+                .map(item -> {
+                    Task<Uri> downloadURLTask = item.getDownloadUrl();
+                    Task<StorageMetadata> metadataTask = item.getMetadata();
+
+                    return Tasks.whenAll(new Task[]{downloadURLTask, metadataTask})
+                        .onSuccessTask((x) -> {
+                            if(metadataTask.getResult().getContentType().startsWith("image")) {
                                 ImageView view = new ImageView(SessionActivity.this);
                                 view.setLayoutParams(binding.imageView.getLayoutParams());
                                 RequestOptions requestOption = new RequestOptions()
@@ -138,31 +171,50 @@ public class SessionActivity extends AppCompatActivity {
                                         .dontAnimate()
                                         .dontTransform();
 
-                                Glide
-                                        .with(SessionActivity.this)
-                                        .load(item.getDownloadUrl())
-                                        .apply(requestOption)
-                                        .thumbnail(0.1f)
-                                        .into(view);
-                                binding.mediaHolder.addView(view);
+                                try {
+                                    Glide
+                                            .with(SessionActivity.this)
+                                            .load(downloadURLTask.getResult())
+                                            .apply(requestOption)
+                                            .thumbnail(0.1f)
+                                            .into(view);
+                                    binding.mediaHolder.addView(view);
+                                } catch (Exception e) {
+                                    binding.textView.setText(e.toString());
+                                }
+                                return Tasks.forResult(view.getRootView());
                             }
-                            if (type.startsWith("video")) {
+                            if(metadataTask.getResult().getContentType().startsWith("video")) {
                                 VideoView view = new VideoView(SessionActivity.this);
                                 view.setLayoutParams(binding.imageView.getLayoutParams());
-                                view.setVideoURI(item.getDownloadUrl().getResult());
+                                view.setVideoURI(downloadURLTask.getResult());
+
+                                MediaController mc = new MediaController(SessionActivity.this);
+                                view.setMediaController(mc);
+                                mc.setMediaPlayer(view);
+                                view.setOnPreparedListener( (mp) -> {
+                                    mp.setOnVideoSizeChangedListener( (mp2, width, height) -> {
+                                        mc.setAnchorView(view);
+                                    } );
+
+                                } );
+                                binding.scrollView.getViewTreeObserver().addOnScrollChangedListener(
+                                        () -> mc.hide());
+                                view.start();
                                 binding.mediaHolder.addView(view);
-
-                                MediaController mediaController = new MediaController(SessionActivity.this);
-                                mediaController.setAnchorView(view);
-                                mediaController.setMediaPlayer(view);
-
-                                view.setMediaController(mediaController);
+                                return Tasks.forResult(view.getRootView());
+                            } else {
+                                return Tasks.forResult(new View(SessionActivity.this));
                             }
-                        }
-                    });
-                }
-            }
+                        });
+                    }).toList();
+
+            return Tasks.whenAllSuccess(getTasks);
         });
+    }
+
+    private void getTokens() {
+        StorageReference tokenRef = storage.child("media/meta");
     }
 
     private void requestPermission() {
