@@ -11,6 +11,9 @@ public class Info {
     private List<Patient> patients = new ArrayList<Patient>();
     private static Info instance;
     public static Info getInstance() {
-
+        if(instance == null) {
+            instance = new Info();
+        }
+        return instance;
     }
 }
