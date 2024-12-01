@@ -90,3 +90,4 @@ public class SwitchFragment extends Fragment {
                 });
     }
 }
+
