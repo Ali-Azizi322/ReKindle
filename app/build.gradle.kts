@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.activity)
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("com.google.cloud:google-cloud-speech:1.29.1")
+    implementation(platform("com.google.cloud:libraries-bom:26.50.0"))
+    implementation("com.google.cloud:google-cloud-storage")
     implementation("com.google.auth:google-auth-library-oauth2-http:0.26.0")
     implementation("io.grpc:grpc-okhttp:1.38.1")
     implementation("io.grpc:grpc-stub:1.38.1")

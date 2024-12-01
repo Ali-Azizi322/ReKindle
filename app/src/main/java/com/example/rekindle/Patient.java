@@ -2,6 +2,7 @@ package com.example.rekindle;
 
 public class Patient {
     private String name;
+    private String bio;
     private int age;
 
     // Constructor
@@ -23,5 +24,9 @@ public class Patient {
     @Override
     public String toString() {
         return "Patient{name='" + name + "', age=" + age + "}";
+    }
+
+    public String getBio() {
+        return bio;
     }
 }
