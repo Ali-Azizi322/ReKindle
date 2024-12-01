@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.Packaging
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -60,7 +62,7 @@ dependencies {
     implementation("androidx.navigation:navigation-ui-ktx:2.8.4")
     implementation(libs.activity)
     implementation("androidx.fragment:fragment:1.8.5")
-    implementation("com.google.cloud:google-cloud-speech:4.49.0")
+    implementation("com.google.cloud:google-cloud-speech:1.29.1")
     implementation("com.google.auth:google-auth-library-oauth2-http:1.30.0")
     implementation("io.grpc:grpc-okhttp:1.68.2")
     implementation("io.grpc:grpc-stub:1.68.2")

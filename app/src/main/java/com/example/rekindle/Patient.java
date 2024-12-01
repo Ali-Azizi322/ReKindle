@@ -3,6 +3,7 @@ package com.example.rekindle;
 public class Patient {
     private String id;
     private String name;
+    private String bio;
     private int age;
 
     // Empty constructor for Firebase
@@ -38,5 +39,9 @@ public class Patient {
 
     public void setAge(int age) {
         this.age = age;
+    }
+
+    public String getBio() {
+        return bio;
     }
 }

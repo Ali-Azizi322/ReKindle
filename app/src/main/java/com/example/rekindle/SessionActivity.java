@@ -76,7 +76,7 @@ import java.util.Objects;
 public class SessionActivity extends AppCompatActivity {
     private ActivitySessionBinding binding;
     private String path;
-    private String filename;
+    private int fileCount = 1;
     private File file;
     private MediaRecorder recorder;
     private boolean isGranted = false;
@@ -97,8 +97,29 @@ public class SessionActivity extends AppCompatActivity {
         storage = FirebaseStorage.getInstance().getReference();
         binding = ActivitySessionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        getActionBar().setTitle("Press record to start");
 
+        String absolutePath = Objects.requireNonNull(getExternalCacheDir()).getAbsolutePath();
+        path = String.format("%s/sessions",absolutePath);
+        File pathCheck = new File(path);
+        if(!(pathCheck.exists() && pathCheck.isDirectory())) {
+            pathCheck.mkdir();
+        }
+
+        Calendar calendar = Calendar.getInstance();
+        SimpleDateFormat format = new SimpleDateFormat("yyyy_MM_dd");
+        String date = format.format(Calendar.getInstance().getTime());
+        int counter = 1;
+        do {
+            String directoryName = String.format("/session_%s_%d", date,counter);
+            file = new File(String.format("%s%s",path,directoryName));
+            if(file.exists()) {
+                counter++;
+            }
+        } while (file.exists());
+
+        file.mkdir();
+
+        getSupportActionBar().setTitle("Press record to start");
         binding.recordButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -107,24 +128,24 @@ public class SessionActivity extends AppCompatActivity {
                         if(resumeRecording()) {
                             isPaused = false;
                             binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.white)));
-                            getActionBar().setTitle("Recording");
+                            getSupportActionBar().setTitle("Recording");
                         }
                     }
                     else {
                         if(pauseRecording()) {
                             isPaused = true;
                             binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.black)));
-                            getActionBar().setTitle("Paused");
+                            getSupportActionBar().setTitle("Paused");
                         }
                     }
                 } else {
                     requestPermission();
                     if (isGranted) {
                         binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.white)));
-                        startRecording();
+                        startRecording(file.getAbsolutePath() + "/file" + fileCount + ".awb");
                         isRecording = true;
                         isPaused = false;
-                        getActionBar().setTitle("Recording");
+                        getSupportActionBar().setTitle("Recording");
                     }
                 }
             }
@@ -196,12 +217,13 @@ public class SessionActivity extends AppCompatActivity {
                                     mp.setOnVideoSizeChangedListener( (mp2, width, height) -> {
                                         mc.setAnchorView(view);
                                     } );
-
+                                    view.seekTo(0);
+                                    view.pause();
                                 } );
                                 binding.scrollView.getViewTreeObserver().addOnScrollChangedListener(
                                         () -> mc.hide());
-                                view.start();
                                 binding.mediaHolder.addView(view);
+                                view.start();
                                 return Tasks.forResult(view.getRootView());
                             } else {
                                 return Tasks.forResult(new View(SessionActivity.this));
@@ -235,39 +257,20 @@ public class SessionActivity extends AppCompatActivity {
         }
     }
 
-    private void startRecording() {
+    private void startRecording(String path) {
         recorder = new MediaRecorder();
-
-        String absolutePath = Objects.requireNonNull(getExternalCacheDir()).getAbsolutePath();
-        path = String.format("%s/sessions",absolutePath);
-        File pathCheck = new File(path);
-        if(!(pathCheck.exists() && pathCheck.isDirectory())) {
-            pathCheck.mkdir();
-        }
-
-        Calendar calendar = Calendar.getInstance();
-        SimpleDateFormat format = new SimpleDateFormat("yyyy_MM_dd");
-        String date = format.format(Calendar.getInstance().getTime());
-        int counter = 1;
-        do {
-            String fileName = String.format("/session_%s_%d", date,counter);
-            file = new File(String.format("%s%s.awb",path,fileName));
-            if(file.exists()) {
-                counter++;
-            }
-        } while (file.exists());
-
 
         recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         recorder.setOutputFormat(MediaRecorder.OutputFormat.AMR_WB);
         recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB);
         recorder.setAudioSamplingRate(16000);
-        recorder.setMaxDuration(58000);
-        recorder.setOutputFile(file.getAbsolutePath());
+        recorder.setMaxDuration(3000);
+        recorder.setOutputFile(path);
         recorder.setOnInfoListener((mr, what, extra) -> {
             if(what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
-                isRecording = false;
-                binding.stopButton.performClick();
+                recorder.stop();
+                fileCount++;
+                startRecording(file.getAbsolutePath() + "/file" + fileCount + ".awb");
             }
         });
 
