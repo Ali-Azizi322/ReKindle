@@ -22,6 +22,7 @@ import android.widget.Toast;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.annotation.NonNull;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,31 +35,34 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import com.example.rekindle.MediaAdapter;
+import com.example.rekindle.MediaItem;
+
 import com.example.rekindle.databinding.FragmentMediaBinding;
 
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.ValueEventListener;
 
 
 public class MediaFragment extends Fragment {
-
     private FragmentMediaBinding binding;
-    private static final int PICK_MEDIA_REQUEST = 1; // Code for media picker
+    private static final int PICK_MEDIA_REQUEST = 1;
     private RecyclerView recyclerView;
     private MediaAdapter mediaAdapter;
-    private List<MediaItem> mediaList = new ArrayList<>(); // List to hold media URIs
+    private List<MediaItem> mediaList = new ArrayList<>();
     private FirebaseStorage firebaseStorage;
     private DatabaseReference databaseReference;
+
     public MediaFragment() {
         // Required empty public constructor
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentMediaBinding.inflate(inflater, container, false);
 
         // Initialize Firebase
@@ -66,22 +70,25 @@ public class MediaFragment extends Fragment {
         databaseReference = FirebaseDatabase.getInstance().getReference("media");
 
         // Initialize RecyclerView and set LayoutManager
-        binding.mediaRecyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3)); // 3 columns for media items
+        binding.mediaRecyclerView.setLayoutManager(new GridLayoutManager(getContext(), 3));
         mediaAdapter = new MediaAdapter(mediaList);
         binding.mediaRecyclerView.setAdapter(mediaAdapter);
 
         // Set up upload button to open media picker
         binding.uploadButton.setOnClickListener(v -> openMediaPicker());
 
+        // Fetch media from database
+        fetchMediaFromDatabase();
+
         return binding.getRoot();
     }
 
     private void openMediaPicker() {
-        // Intent to pick images and videos from external storage
-        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        intent.setType("image/* video/*"); // Allows both images and videos
-        startActivityForResult(intent, PICK_MEDIA_REQUEST); // Start activity for result
+        // Intent to open the UploadMediaActivity
+        Intent intent = new Intent(getContext(), UploadMediaActivity.class);
+        startActivity(intent);
     }
+
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -97,66 +104,52 @@ public class MediaFragment extends Fragment {
     }
 
     private void uploadMediaToFirebase(Uri mediaUri) {
-        // Generate a unique file name for the uploaded media
         String fileName = UUID.randomUUID().toString();
-        StorageReference mediaRef = FirebaseStorage.getInstance().getReference().child("media/" + fileName);
+        StorageReference mediaRef = firebaseStorage.getReference().child("media/" + fileName);
 
-        // Upload the media file to Firebase Storage
         mediaRef.putFile(mediaUri)
-                .addOnSuccessListener(taskSnapshot -> {
-                    // Get the download URL after the upload completes successfully
-                    mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
-                                // Successfully retrieved the download URL
-                                String downloadUrl = uri.toString();
-                                saveMediaUrlToDatabase(downloadUrl);
-                                // Optional: Show a success message
-                                Toast.makeText(getContext(), "Upload successful!", Toast.LENGTH_SHORT).show();
-                            })
-                            .addOnFailureListener(e -> {
-                                // Handle failure in getting the download URL
-                                Toast.makeText(getContext(), "Failed to get download URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                            });
-                })
-                .addOnFailureListener(e -> {
-                    // Handle failure in uploading the file
-                    Toast.makeText(getContext(), "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+                .addOnSuccessListener(taskSnapshot -> mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                    String downloadUrl = uri.toString();
+                    saveMediaUrlToDatabase(downloadUrl);
+                    Toast.makeText(getContext(), "Upload successful!", Toast.LENGTH_SHORT).show();
+                }))
+                .addOnFailureListener(e -> Toast.makeText(getContext(), "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
-
-    private void saveMediaToDatabase(String downloadUrl) {
-        String mediaId = databaseReference.push().getKey();
-        if (mediaId != null) {
-            databaseReference.child(mediaId).setValue(downloadUrl)
-                    .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Media saved to database!", Toast.LENGTH_SHORT).show())
-                    .addOnFailureListener(e -> Toast.makeText(getContext(), "Database error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-        }
-    }
     private void saveMediaUrlToDatabase(String downloadUrl) {
-        // Get a reference to your Firebase Realtime Database
-        DatabaseReference database = FirebaseDatabase.getInstance().getReference();
-
-        // Generate a unique ID for each media item (this could be the same UUID or other identifier)
         String mediaId = UUID.randomUUID().toString();
 
-        // Create a new media item object or a map (you can also use a model class)
-        MediaItem mediaItem = new MediaItem(downloadUrl);  // Assuming MediaItem has a constructor for downloadUrl
+        // Get the name and keywords (from user input or default values)
+        String name = "Sample Media Name"; // Replace with actual input from the user or other logic
+        String keywords = "Sample Keywords"; // Replace with actual input from the user or other logic
 
-        // Save the media item to the "media" node in Firebase Realtime Database
-        database.child("media").child(mediaId).setValue(mediaItem)
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(getContext(), "Media URL saved successfully", Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(getContext(), "Failed to save media URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+        // Create a MediaItem with all three arguments
+        MediaItem mediaItem = new MediaItem(name, keywords, downloadUrl);
+
+        // Save MediaItem to Firebase
+        databaseReference.child("media").child(mediaId).setValue(mediaItem)
+                .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Media URL saved successfully", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(getContext(), "Failed to save media URL: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
-    private String getFileName(Uri uri) {
-        Cursor cursor = getContext().getContentResolver().query(uri, null, null, null, null);
-        int nameIndex = Objects.requireNonNull(cursor).getColumnIndex(OpenableColumns.DISPLAY_NAME);
-        cursor.moveToFirst();
-        String fileName = cursor.getString(nameIndex);
-        cursor.close();
-        return fileName;
+
+    private void fetchMediaFromDatabase() {
+        databaseReference.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                mediaList.clear();
+                for (DataSnapshot mediaSnapshot : snapshot.getChildren()) {
+                    MediaItem mediaItem = mediaSnapshot.getValue(MediaItem.class);
+                    if (mediaItem != null) {
+                        mediaList.add(mediaItem);
+                    }
+                }
+                mediaAdapter.notifyDataSetChanged();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(getContext(), "Failed to load media: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

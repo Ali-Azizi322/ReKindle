@@ -5,64 +5,72 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.UUID;
 
 public class AddPatientActivity extends AppCompatActivity {
 
-    private static final String TAG = "AddPatientActivity"; // For logging
     private EditText editTextPatientName;
     private EditText editTextPatientAge;
     private Button buttonAddPatient;
-    private DatabaseHelper databaseHelper;
+    private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_patient);
 
-        Log.d(TAG, "Activity created");
-
-        // Initialize the database helper
-        databaseHelper = new DatabaseHelper(this);
-
-        // Initialize the views
         editTextPatientName = findViewById(R.id.editTextPatientName);
         editTextPatientAge = findViewById(R.id.editTextPatientAge);
         buttonAddPatient = findViewById(R.id.buttonAddPatient);
 
-        buttonAddPatient.setOnClickListener(v -> {
-            String patientName = editTextPatientName.getText().toString().trim();
-            String patientAgeString = editTextPatientAge.getText().toString().trim();
+        db = FirebaseFirestore.getInstance();
 
-            if (patientName.isEmpty() || patientAgeString.isEmpty()) {
-                Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            try {
-                int patientAge = Integer.parseInt(patientAgeString);
-                Patient newPatient = new Patient(patientName, patientAge);
-                boolean success = databaseHelper.addPatient(newPatient);
-
-                if (success) {
-                    Toast.makeText(this, "Patient added successfully!", Toast.LENGTH_SHORT).show();
-                    editTextPatientName.setText("");
-                    editTextPatientAge.setText("");
-                    finish();
-                } else {
-                    Toast.makeText(this, "Failed to add patient", Toast.LENGTH_SHORT).show();
-                }
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "Please enter a valid age", Toast.LENGTH_SHORT).show();
-            }
-        });
+        buttonAddPatient.setOnClickListener(v -> addPatient());
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (databaseHelper != null) {
-            databaseHelper.close();
+    private void addPatient() {
+        String patientName = editTextPatientName.getText().toString().trim();
+        String patientAgeString = editTextPatientAge.getText().toString().trim();
+
+        if (patientName.isEmpty() || patientAgeString.isEmpty()) {
+            Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        int patientAge;
+        try {
+            patientAge = Integer.parseInt(patientAgeString);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Please enter a valid age", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "User not authenticated", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        String patientId = UUID.randomUUID().toString();
+
+        Patient patient = new Patient(patientId, patientName, patientAge);
+
+        db.collection("users").document(userId).collection("patients")
+                .document(patientId).set(patient)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Patient added successfully!", Toast.LENGTH_SHORT).show();
+                    finish(); // Return to the previous screen
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("AddPatientActivity", "Error adding patient", e);
+                    Toast.makeText(this, "Failed to add patient", Toast.LENGTH_SHORT).show();
+                });
     }
 }

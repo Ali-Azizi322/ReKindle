@@ -9,4 +9,5 @@
     <string name="record_string">record</string>
     <string name="stop_session_string">stop session</string>
     <string name="title_activity_session_end">SessionEndActivity</string>
+    <string name="add_patient">Add Patient</string>
 </resources>

@@ -5,13 +5,17 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     id("com.google.gms.google-services") version "4.4.2" apply false
 }
+
 buildscript {
     repositories {
         google() // Required for Android Gradle Plugin
         mavenCentral() // Required for Kotlin Gradle Plugin
     }
     dependencies {
-        classpath("com.android.tools.build:gradle:8.0.0") // Android Gradle Plugin
+        dependencies {
+            classpath("com.android.tools.build:gradle:8.1.1")
+        }
+// Android Gradle Plugin
         //classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22") // Kotlin Gradle Plugin
         classpath("com.google.gms:google-services:4.3.15") // for firebase
     }
