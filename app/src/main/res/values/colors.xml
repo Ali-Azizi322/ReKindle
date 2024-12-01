@@ -9,4 +9,6 @@
     <color name="green_700">#00A637</color>
     <color name="green_900">#007414</color>
     <color name="black_overlay">#66000000</color>
+    <color name="gray_100">#F0F0F0</color>
+    <color name="gray_300">#E0DFDF</color>
 </resources>
