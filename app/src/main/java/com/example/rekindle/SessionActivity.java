@@ -236,6 +236,7 @@ public class SessionActivity extends AppCompatActivity {
     }
 
     private void getTokens() {
+
         StorageReference tokenRef = storage.child("media/meta");
     }
 
@@ -264,7 +265,7 @@ public class SessionActivity extends AppCompatActivity {
         recorder.setOutputFormat(MediaRecorder.OutputFormat.AMR_WB);
         recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB);
         recorder.setAudioSamplingRate(16000);
-        recorder.setMaxDuration(3000);
+        recorder.setMaxDuration(59000);
         recorder.setOutputFile(path);
         recorder.setOnInfoListener((mr, what, extra) -> {
             if(what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {

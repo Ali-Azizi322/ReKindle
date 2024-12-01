@@ -47,19 +47,15 @@ public class MainActivity extends AppCompatActivity {
 
                 if (itemId == R.id.nav_user) {
                     selectedFragment = new UserFragment();
-                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 } else if (itemId == R.id.nav_switch) {
                     selectedFragment = new SwitchFragment();
-                    binding.fabAddPatient.setVisibility(View.VISIBLE); // Show FAB
                 } else if (itemId == R.id.nav_check) {
                     Intent i = new Intent(MainActivity.this, SessionActivity.class);
                     startActivity(i);
                 } else if (itemId == R.id.nav_metrics) {
                     selectedFragment = new MetricsFragment();
-                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 } else if (itemId == R.id.nav_media) {
                     selectedFragment = new MediaFragment();
-                    binding.fabAddPatient.setVisibility(View.GONE); // Hide FAB
                 }
 
                 if (selectedFragment != null) {
@@ -68,12 +64,6 @@ public class MainActivity extends AppCompatActivity {
                 }
                 return false;
             }
-        });
-
-        // FAB click listener (opens AddPatientActivity)
-        binding.fabAddPatient.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, AddPatientActivity.class);
-            startActivity(intent);
         });
     }
 

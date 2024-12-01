@@ -1,5 +1,6 @@
 package com.example.rekindle;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
@@ -8,35 +9,37 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.rekindle.databinding.ActivityAddPatientBinding;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 
 import java.util.UUID;
 
 public class AddPatientActivity extends AppCompatActivity {
 
-    private EditText editTextPatientName;
-    private EditText editTextPatientAge;
-    private Button buttonAddPatient;
-    private FirebaseFirestore db;
+    private ActivityAddPatientBinding binding;
+    private StorageReference storageReference;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_add_patient);
+        binding = ActivityAddPatientBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
-        editTextPatientName = findViewById(R.id.editTextPatientName);
-        editTextPatientAge = findViewById(R.id.editTextPatientAge);
-        buttonAddPatient = findViewById(R.id.buttonAddPatient);
+        try {
+            storageReference = FirebaseStorage.getInstance().getReference();
 
-        db = FirebaseFirestore.getInstance();
-
-        buttonAddPatient.setOnClickListener(v -> addPatient());
+            binding.buttonAddPatient.setOnClickListener(v -> addPatient());
+        } catch (Exception e) {
+            binding.textView2.setText(e.toString());
+        }
     }
 
     private void addPatient() {
-        String patientName = editTextPatientName.getText().toString().trim();
-        String patientAgeString = editTextPatientAge.getText().toString().trim();
+        String patientName = binding.editTextPatientName.getText().toString().trim();
+        String patientAgeString = binding.editTextPatientAge.getText().toString().trim();
 
         if (patientName.isEmpty() || patientAgeString.isEmpty()) {
             Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
@@ -62,15 +65,19 @@ public class AddPatientActivity extends AppCompatActivity {
 
         Patient patient = new Patient(patientId, patientName, patientAge);
 
-        db.collection("users").document(userId).collection("patients")
-                .document(patientId).set(patient)
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Patient added successfully!", Toast.LENGTH_SHORT).show();
-                    finish(); // Return to the previous screen
-                })
-                .addOnFailureListener(e -> {
-                    Log.e("AddPatientActivity", "Error adding patient", e);
-                    Toast.makeText(this, "Failed to add patient", Toast.LENGTH_SHORT).show();
-                });
+        StorageReference patientRef = storageReference.child("patients");
+
+        //ignore this for now
+//        Uri uri = JSONHandler.makeNew(patient.getName()).getUri();
+//        patientRef.putFile()
+//        .document(patientId).set(patient)
+//                .addOnSuccessListener(aVoid -> {
+//                    Toast.makeText(this, "Patient added successfully!", Toast.LENGTH_SHORT).show();
+//                    finish(); // Return to the previous screen
+//                })
+//                .addOnFailureListener(e -> {
+//                    Log.e("AddPatientActivity", "Error adding patient", e);
+//                    Toast.makeText(this, "Failed to add patient", Toast.LENGTH_SHORT).show();
+//                });
     }
 }
