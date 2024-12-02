@@ -72,6 +72,8 @@
         <activity
             android:name=".AddPatientActivity"
             android:exported="false" /> <!-- Set exported to false for internal use only -->
+        <activity android:name=".UploadMediaActivity"
+            android:exported="false"/>
 
     </application>
 

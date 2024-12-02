@@ -1,6 +1,7 @@
 package com.example.rekindle;
 
 import android.content.Context;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -57,6 +58,21 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
             holder.videoView.setOnPreparedListener(mediaPlayer -> mediaPlayer.setLooping(true));
             holder.videoView.setOnErrorListener((mp, what, extra) -> true); // Suppress error dialog
             holder.videoView.start();
+            holder.videoView.seekTo(0);
+            holder.videoView.pause();
+            holder.videoView.setOnClickListener( (v) -> {
+                if(((VideoView)v).isPlaying()) {
+                    ((VideoView) v).pause();
+                }
+                else {
+                    ((VideoView) v).resume();
+                }
+            });
+            holder.videoView.setOnCompletionListener(mp -> {
+                mp.start();
+                mp.seekTo(0);
+                mp.pause();
+            });
         }
     }
 

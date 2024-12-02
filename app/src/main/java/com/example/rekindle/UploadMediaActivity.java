@@ -13,6 +13,7 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
+import com.example.rekindle.databinding.ActivityUploadMediaBinding;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.database.DatabaseReference;
@@ -25,31 +26,23 @@ import com.example.rekindle.MediaItem;
 public class UploadMediaActivity extends Activity {
 
     private static final int PICK_MEDIA_REQUEST = 1; // Code for media picker
-    private EditText nameEditText;
-    private EditText keywordsEditText;
-    private ImageView imageView;
-    private VideoView videoView;
     private Uri mediaUri;
-
+    private ActivityUploadMediaBinding binding;
     private FirebaseStorage firebaseStorage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_upload_media);
+        binding = ActivityUploadMediaBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
         // Initialize Firebase
         firebaseStorage = FirebaseStorage.getInstance();
 
         // Initialize UI elements
-        nameEditText = findViewById(R.id.editTextName);
-        keywordsEditText = findViewById(R.id.editTextKeywords);
-        imageView = findViewById(R.id.imageView);
-        videoView = findViewById(R.id.videoView);
-        Button uploadButton = findViewById(R.id.uploadButton);
 
         // Open media picker when user presses button
-        uploadButton.setOnClickListener(v -> {
+        binding.uploadButton.setOnClickListener(v -> {
             // Only open media picker if mediaUri is not set
             if (mediaUri == null) {
                 openMediaPicker();
@@ -75,14 +68,14 @@ public class UploadMediaActivity extends Activity {
 
             if (mediaUri != null) {
                 if (isImageUri(mediaUri)) {
-                    imageView.setVisibility(View.VISIBLE);
-                    videoView.setVisibility(View.GONE);
-                    imageView.setImageURI(mediaUri); // Display image
+                    binding.imageView.setVisibility(View.VISIBLE);
+                    binding.videoView.setVisibility(View.GONE);
+                    binding.imageView.setImageURI(mediaUri); // Display image
                 } else {
-                    videoView.setVisibility(View.VISIBLE);
-                    imageView.setVisibility(View.GONE);
-                    videoView.setVideoURI(mediaUri); // Display video
-                    videoView.start();
+                    binding.videoView.setVisibility(View.VISIBLE);
+                    binding.imageView.setVisibility(View.GONE);
+                    binding.videoView.setVideoURI(mediaUri); // Display video
+                    binding.videoView.start();
                 }
             }
         }
@@ -96,8 +89,8 @@ public class UploadMediaActivity extends Activity {
 
     private void uploadMediaToFirebase() {
         // Get name and keywords from EditTexts
-        String name = nameEditText.getText().toString().trim();
-        String keywords = keywordsEditText.getText().toString().trim();
+        String name = binding.editTextName.getText().toString().trim();
+        String keywords = binding.editTextKeywords.getText().toString().trim();
 
         // Check if all fields are filled
         if (name.isEmpty() || keywords.isEmpty() || mediaUri == null) {
