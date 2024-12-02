@@ -12,6 +12,9 @@ import android.widget.VideoView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.request.RequestOptions;
 import com.example.rekindle.R;
 import java.util.List;
 import com.example.rekindle.MediaItem;
@@ -42,13 +45,25 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
         Uri mediaUri = Uri.parse(mediaItem.getMediaUri());
         Context context = holder.itemView.getContext();
 
-        if (isImageUri(context, mediaUri)) {
+        if (mediaItem.getMediaType().startsWith("image")) {
             // Display image
             holder.imageView.setVisibility(View.VISIBLE);
             holder.videoView.setVisibility(View.GONE);
-            Glide.with(context)
-                    .load(mediaUri)
-                    .into(holder.imageView);
+            RequestOptions requestOption = new RequestOptions()
+                    .placeholder(R.drawable.baseline_account_box_24)
+                    .error(R.drawable.baseline_add_24)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .priority(Priority.HIGH)
+                    .dontAnimate()
+                    .dontTransform();
+
+
+            Glide
+                .with(holder.itemView.getContext())
+                .load(mediaUri)
+                .apply(requestOption)
+                .thumbnail(0.1f)
+                .into(holder.imageView);
         } else {
             // Display video
             holder.imageView.setVisibility(View.GONE);
@@ -58,8 +73,10 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
             holder.videoView.setOnPreparedListener(mediaPlayer -> mediaPlayer.setLooping(true));
             holder.videoView.setOnErrorListener((mp, what, extra) -> true); // Suppress error dialog
             holder.videoView.start();
-            holder.videoView.seekTo(0);
-            holder.videoView.pause();
+            holder.videoView.setOnPreparedListener(mp -> {
+                mp.seekTo(0);
+                mp.pause();
+            });
             holder.videoView.setOnClickListener( (v) -> {
                 if(((VideoView)v).isPlaying()) {
                     ((VideoView) v).pause();

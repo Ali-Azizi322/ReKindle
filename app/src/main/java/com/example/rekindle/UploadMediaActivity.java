@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.example.rekindle.databinding.ActivityUploadMediaBinding;
 import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageMetadata;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -108,7 +109,8 @@ public class UploadMediaActivity extends Activity {
                     // Get the download URL after the upload completes successfully
                     mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
                                 String downloadUrl = uri.toString();
-                                saveMediaToDatabase(name, keywords, downloadUrl);
+                                StorageMetadata data = mediaRef.getMetadata().getResult();
+                                saveMediaToDatabase(name, keywords, downloadUrl, data.getContentType());
                             })
                             .addOnFailureListener(e -> {
                                 Toast.makeText(this, "Failed to get download URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -119,9 +121,9 @@ public class UploadMediaActivity extends Activity {
                 });
     }
 
-    private void saveMediaToDatabase(String name, String keywords, String downloadUrl) {
+    private void saveMediaToDatabase(String name, String keywords, String downloadUrl, String type) {
         // Create a media item object with name, keywords, and URL
-        MediaItem mediaItem = new MediaItem(name, keywords, downloadUrl);
+        MediaItem mediaItem = new MediaItem(name, keywords, downloadUrl, type);
 
         // Save media item to Firebase Realtime Database (add your implementation here)
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("media");

@@ -5,6 +5,7 @@ public class MediaItem {
     private String name;
     private String keywords;
     private String mediaUri;
+    private String mediaType;
 
     // No-argument constructor required by Firebase
     public MediaItem() {
@@ -12,10 +13,11 @@ public class MediaItem {
     }
 
     // Constructor to initialize all three fields
-    public MediaItem(String name, String keywords, String mediaUri) {
+    public MediaItem(String name, String keywords, String mediaUri, String mediaType) {
         this.name = name;
         this.keywords = keywords;
         this.mediaUri = mediaUri;
+        this.mediaType = mediaType;
     }
 
     // Getter and Setter methods for name
@@ -43,5 +45,13 @@ public class MediaItem {
 
     public void setMediaUri(String mediaUri) {
         this.mediaUri = mediaUri;
+    }
+
+    public String getMediaType() {
+        return mediaType;
+    }
+
+    public void setMediaType(String mediaType) {
+        this.mediaType = mediaType;
     }
 }
