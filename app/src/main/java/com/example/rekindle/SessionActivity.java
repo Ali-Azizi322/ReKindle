@@ -60,6 +60,8 @@ import com.google.firebase.storage.ListResult;
 import com.google.firebase.storage.StorageMetadata;
 import com.google.firebase.storage.StorageReference;
 
+import androidx.appcompat.widget.Toolbar;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.URLConnection;
@@ -76,7 +78,7 @@ import java.util.Objects;
 public class SessionActivity extends AppCompatActivity {
     private ActivitySessionBinding binding;
     private String path;
-    private int fileCount = 1;
+    private String filename;
     private File file;
     private MediaRecorder recorder;
     private boolean isGranted = false;
@@ -90,36 +92,21 @@ public class SessionActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
-            b -> {
-                SessionActivity.this.isGranted = b;
-            });
+                b -> {
+                    SessionActivity.this.isGranted = b;
+                });
 
         storage = FirebaseStorage.getInstance().getReference();
         binding = ActivitySessionBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        String absolutePath = Objects.requireNonNull(getExternalCacheDir()).getAbsolutePath();
-        path = String.format("%s/sessions",absolutePath);
-        File pathCheck = new File(path);
-        if(!(pathCheck.exists() && pathCheck.isDirectory())) {
-            pathCheck.mkdir();
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        if (toolbar != null) {
+            setSupportActionBar(toolbar);
+            getSupportActionBar().setTitle("Press record to start");
         }
 
-        Calendar calendar = Calendar.getInstance();
-        SimpleDateFormat format = new SimpleDateFormat("yyyy_MM_dd");
-        String date = format.format(Calendar.getInstance().getTime());
-        int counter = 1;
-        do {
-            String directoryName = String.format("/session_%s_%d", date,counter);
-            file = new File(String.format("%s%s",path,directoryName));
-            if(file.exists()) {
-                counter++;
-            }
-        } while (file.exists());
-
-        file.mkdir();
-
         getSupportActionBar().setTitle("Press record to start");
+
         binding.recordButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -142,7 +129,7 @@ public class SessionActivity extends AppCompatActivity {
                     requestPermission();
                     if (isGranted) {
                         binding.recordButton.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.white)));
-                        startRecording(file.getAbsolutePath() + "/file" + fileCount + ".awb");
+                        startRecording();
                         isRecording = true;
                         isPaused = false;
                         getSupportActionBar().setTitle("Recording");
@@ -174,61 +161,60 @@ public class SessionActivity extends AppCompatActivity {
         StorageReference mediaRef = storage.child("media");
         mediaRef.listAll().onSuccessTask(listResult -> {
             List<Task<View>> getTasks = listResult.getItems()
-                .stream()
-                .map(item -> {
-                    Task<Uri> downloadURLTask = item.getDownloadUrl();
-                    Task<StorageMetadata> metadataTask = item.getMetadata();
+                    .stream()
+                    .map(item -> {
+                        Task<Uri> downloadURLTask = item.getDownloadUrl();
+                        Task<StorageMetadata> metadataTask = item.getMetadata();
 
-                    return Tasks.whenAll(new Task[]{downloadURLTask, metadataTask})
-                        .onSuccessTask((x) -> {
-                            if(metadataTask.getResult().getContentType().startsWith("image")) {
-                                ImageView view = new ImageView(SessionActivity.this);
-                                view.setLayoutParams(binding.imageView.getLayoutParams());
-                                RequestOptions requestOption = new RequestOptions()
-                                        .placeholder(R.drawable.baseline_account_box_24)
-                                        .error(R.drawable.baseline_add_24)
-                                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                                        .priority(Priority.HIGH)
-                                        .dontAnimate()
-                                        .dontTransform();
+                        return Tasks.whenAll(new Task[]{downloadURLTask, metadataTask})
+                                .onSuccessTask((x) -> {
+                                    if(metadataTask.getResult().getContentType().startsWith("image")) {
+                                        ImageView view = new ImageView(SessionActivity.this);
+                                        view.setLayoutParams(binding.imageView.getLayoutParams());
+                                        RequestOptions requestOption = new RequestOptions()
+                                                .placeholder(R.drawable.baseline_account_box_24)
+                                                .error(R.drawable.baseline_add_24)
+                                                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                                                .priority(Priority.HIGH)
+                                                .dontAnimate()
+                                                .dontTransform();
 
-                                try {
-                                    Glide
-                                            .with(SessionActivity.this)
-                                            .load(downloadURLTask.getResult())
-                                            .apply(requestOption)
-                                            .thumbnail(0.1f)
-                                            .into(view);
-                                    binding.mediaHolder.addView(view);
-                                } catch (Exception e) {
-                                    binding.textView.setText(e.toString());
-                                }
-                                return Tasks.forResult(view.getRootView());
-                            }
-                            if(metadataTask.getResult().getContentType().startsWith("video")) {
-                                VideoView view = new VideoView(SessionActivity.this);
-                                view.setLayoutParams(binding.imageView.getLayoutParams());
-                                view.setVideoURI(downloadURLTask.getResult());
+                                        try {
+                                            Glide
+                                                    .with(SessionActivity.this)
+                                                    .load(downloadURLTask.getResult())
+                                                    .apply(requestOption)
+                                                    .thumbnail(0.1f)
+                                                    .into(view);
+                                            binding.mediaHolder.addView(view);
+                                        } catch (Exception e) {
+                                            binding.textView.setText(e.toString());
+                                        }
+                                        return Tasks.forResult(view.getRootView());
+                                    }
+                                    if(metadataTask.getResult().getContentType().startsWith("video")) {
+                                        VideoView view = new VideoView(SessionActivity.this);
+                                        view.setLayoutParams(binding.imageView.getLayoutParams());
+                                        view.setVideoURI(downloadURLTask.getResult());
 
-                                MediaController mc = new MediaController(SessionActivity.this);
-                                view.setMediaController(mc);
-                                mc.setMediaPlayer(view);
-                                view.setOnPreparedListener( (mp) -> {
-                                    mp.setOnVideoSizeChangedListener( (mp2, width, height) -> {
-                                        mc.setAnchorView(view);
-                                    } );
-                                    view.seekTo(0);
-                                    view.pause();
-                                } );
-                                binding.scrollView.getViewTreeObserver().addOnScrollChangedListener(
-                                        () -> mc.hide());
-                                binding.mediaHolder.addView(view);
-                                view.start();
-                                return Tasks.forResult(view.getRootView());
-                            } else {
-                                return Tasks.forResult(new View(SessionActivity.this));
-                            }
-                        });
+                                        MediaController mc = new MediaController(SessionActivity.this);
+                                        view.setMediaController(mc);
+                                        mc.setMediaPlayer(view);
+                                        view.setOnPreparedListener( (mp) -> {
+                                            mp.setOnVideoSizeChangedListener( (mp2, width, height) -> {
+                                                mc.setAnchorView(view);
+                                            } );
+
+                                        } );
+                                        binding.scrollView.getViewTreeObserver().addOnScrollChangedListener(
+                                                () -> mc.hide());
+                                        view.start();
+                                        binding.mediaHolder.addView(view);
+                                        return Tasks.forResult(view.getRootView());
+                                    } else {
+                                        return Tasks.forResult(new View(SessionActivity.this));
+                                    }
+                                });
                     }).toList();
 
             return Tasks.whenAllSuccess(getTasks);
@@ -236,7 +222,6 @@ public class SessionActivity extends AppCompatActivity {
     }
 
     private void getTokens() {
-
         StorageReference tokenRef = storage.child("media/meta");
     }
 
@@ -258,20 +243,39 @@ public class SessionActivity extends AppCompatActivity {
         }
     }
 
-    private void startRecording(String path) {
+    private void startRecording() {
         recorder = new MediaRecorder();
+
+        String absolutePath = Objects.requireNonNull(getExternalCacheDir()).getAbsolutePath();
+        path = String.format("%s/sessions",absolutePath);
+        File pathCheck = new File(path);
+        if(!(pathCheck.exists() && pathCheck.isDirectory())) {
+            pathCheck.mkdir();
+        }
+
+        Calendar calendar = Calendar.getInstance();
+        SimpleDateFormat format = new SimpleDateFormat("yyyy_MM_dd");
+        String date = format.format(Calendar.getInstance().getTime());
+        int counter = 1;
+        do {
+            String fileName = String.format("/session_%s_%d", date,counter);
+            file = new File(String.format("%s%s.awb",path,fileName));
+            if(file.exists()) {
+                counter++;
+            }
+        } while (file.exists());
+
 
         recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         recorder.setOutputFormat(MediaRecorder.OutputFormat.AMR_WB);
         recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB);
         recorder.setAudioSamplingRate(16000);
-        recorder.setMaxDuration(59000);
-        recorder.setOutputFile(path);
+        recorder.setMaxDuration(58000);
+        recorder.setOutputFile(file.getAbsolutePath());
         recorder.setOnInfoListener((mr, what, extra) -> {
             if(what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
-                recorder.stop();
-                fileCount++;
-                startRecording(file.getAbsolutePath() + "/file" + fileCount + ".awb");
+                isRecording = false;
+                binding.stopButton.performClick();
             }
         });
 

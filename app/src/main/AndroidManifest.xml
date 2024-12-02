@@ -48,6 +48,10 @@
             android:name=".LoginActivity"
             android:exported="true" /> <!-- Set exported to true as this activity is accessible from other apps -->
 
+        <activity
+            android:name=".UploadMediaActivity"
+            android:exported="true" />
+
         <!-- Other Activities -->
         <activity
             android:name=".SessionEndActivity"
@@ -60,7 +64,7 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false"
             android:label="@string/title_activity_session"
-            android:theme="@style/Theme.ReKindle.Fullscreen" />
+            android:theme="@style/SessionActivityScreen" />
 
         <activity android:name=".RegistrationActivity"
             android:exported="false" />
@@ -72,8 +76,7 @@
         <activity
             android:name=".AddPatientActivity"
             android:exported="false" /> <!-- Set exported to false for internal use only -->
-        <activity android:name=".UploadMediaActivity"
-            android:exported="false"/>
+
 
     </application>
 

@@ -85,7 +85,8 @@ dependencies {
     androidTestImplementation(libs.ui.test.junit4)
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
-
+    implementation("com.github.bumptech.glide:glide:4.15.1") // Use the latest version
+    annotationProcessor("com.github.bumptech.glide:compiler:4.15.1")// Required for Glide modules
     implementation(platform("com.google.firebase:firebase-bom:33.6.0"))
     implementation("com.google.firebase:firebase-auth") {
         exclude(group = "com.google.firebase", module = "protolite-well-known-types")

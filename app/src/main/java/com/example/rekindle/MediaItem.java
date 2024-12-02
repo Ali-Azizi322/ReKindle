@@ -19,7 +19,9 @@ public class MediaItem {
         this.mediaUri = mediaUri;
         this.mediaType = mediaType;
     }
-
+    public String getFileName() {
+        return name; // Assuming the file name is stored in the 'name' field
+    }
     // Getter and Setter methods for name
     public String getName() {
         return name;
