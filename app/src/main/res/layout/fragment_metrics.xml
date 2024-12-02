@@ -14,22 +14,24 @@
 
         <!-- Line Chart Section -->
         <TextView
+            android:id="@+id/timelineLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center"
             android:text="@string/timeline_label"
             android:textSize="18sp"
-            android:gravity="center"
-            android:layout_gravity="center"
-            android:textStyle="bold"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp" />
+            android:textStyle="bold" />
 
         <com.github.mikephil.charting.charts.LineChart
             android:id="@+id/line_chart"
             android:layout_width="match_parent"
             android:layout_height="200dp"
             android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp" />
+            android:layout_marginBottom="16dp"
+            android:scrollbars="horizontal"/>
 
         <!-- Top Section: Analytics -->
         <LinearLayout
@@ -50,19 +52,20 @@
 
             <!-- Progress Bars Section -->
             <TextView
+                android:id="@+id/wordsText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
                 android:text="@string/words"
-                android:textStyle="bold"
-                android:layout_marginBottom="4dp" />
+                android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/words_per_min_progress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:max="100"
-                android:progress="50"
+                android:max="150"
+                android:progress="150"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:progressTint="@color/green_400"
                 android:secondaryProgressTint="@color/gray_100" />
@@ -73,17 +76,18 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 android:max="100"
-                android:progress="70"
+                android:progress="10000"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:progressTint="@color/green_400"
                 android:secondaryProgressTint="@color/gray_100" />
 
             <TextView
+                android:id="@+id/promptsText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
                 android:text="@string/prompts"
-                android:textStyle="bold"
-                android:layout_marginBottom="4dp" />
+                android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/prompts_per_min_progress"
@@ -91,7 +95,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:max="100"
-                android:progress="60"
+                android:progress="75"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:progressTint="@color/green_400"
                 android:secondaryProgressTint="@color/gray_100" />
@@ -101,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:max="100"
+                android:max="10000"
                 android:progress="80"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:progressTint="@color/green_400"
@@ -145,28 +149,14 @@
                 android:layout_marginBottom="8dp">
 
                 <TextView
+                    android:id="@+id/transcriptText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="16dp"
-                    android:text="@string/text_1"
+                    android:layout_marginBottom="8dp"
                     android:background="@drawable/box_background"
-                    android:layout_marginBottom="8dp" />
+                    android:padding="16dp"
+                    android:text="@string/text_1" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="16dp"
-                    android:text="@string/text_2"
-                    android:background="@drawable/box_background"
-                    android:layout_marginBottom="8dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="16dp"
-                    android:text="@string/text_3"
-                    android:background="@drawable/box_background"
-                    android:layout_marginBottom="8dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

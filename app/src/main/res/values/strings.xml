@@ -11,7 +11,7 @@
     <string name="title_activity_session_end">SessionEndActivity</string>
     <string name="add_patient">Add Patient</string>
     <string name="change_profile_picture">change profile picture</string>
-    <string name="timeline_label">timeline label</string>
+    <string name="timeline_label">Timeline</string>
     <string name="words">words</string>
     <string name="prompts">prompts</string>
     <string name="final_score">final score</string>

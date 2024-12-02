@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.rekindle.databinding.ActivitySessionEndBinding;
+import com.google.api.gax.core.CredentialsProvider;
 import com.google.api.gax.core.FixedCredentialsProvider;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.speech.v1.RecognitionAudio;
@@ -24,6 +25,10 @@ import com.google.cloud.speech.v1.RecognizeResponse;
 import com.google.cloud.speech.v1.SpeechClient;
 import com.google.cloud.speech.v1.SpeechRecognitionResult;
 import com.google.cloud.speech.v1.SpeechSettings;
+import com.google.firebase.Firebase;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageMetadata;
+import com.google.firebase.storage.StorageReference;
 import com.google.protobuf.ByteString;
 
 import java.io.BufferedInputStream;
@@ -35,7 +40,9 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public class SessionEndActivity extends AppCompatActivity {
@@ -45,61 +52,76 @@ public class SessionEndActivity extends AppCompatActivity {
     private List<String> tokens = new ArrayList<String>();
     private int wordCount = 0;
     private int tokenCount = 0;
-
+    private float score = 0;
+    private float WPS = 0;
+    private float TPS = 0;
+    private Long duration = 0L;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivitySessionEndBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Toast.makeText(this, "Evaluating results...", Toast.LENGTH_SHORT).show();
-        initializeClient();
-        String filePath = "";
+        try {
+            initializeClient();
+        } catch (Exception e) {
+            binding.transcriptText.setText(e.toString());
+        }
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-        Long duration = 0L;
         Bundle extras = getIntent().getExtras();
-        if (extras != null) {
-            filePath = extras.getString("filePath");
-        }
-        if (filePath != "") {
-            for (File file : new File(filePath).listFiles()) {
-                retriever.setDataSource(file.getAbsolutePath());
-                String timeString = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-                duration += Long.parseLong(timeString) / 1000;
-            }
-            transcribeRecording(filePath);
-        }
-
-        tokens.add("hello"); tokens.add("how");
-
-        File transcription = new File(filePath + ".txt");
-        if (!transcription.exists()) {
-            wordCount = -1;
-            tokenCount = -1;
-        } else {
-            try {
-                FileReader reader = new FileReader(transcription);
-                BufferedReader buf = new BufferedReader(reader);
-                String line = buf.readLine();
-                wordCount = 0;
-                tokenCount = 0;
-                while (line != null) {
-                    String[] words = line.split("\\s+");
-                    wordCount += words.length;
-                    for (String word : words) {
-                        if (tokens.contains(word.toLowerCase())) {
-                            tokenCount++;
-                        }
-                    }
-                    line = buf.readLine();
+        String filePath = "";
+        try {
+            if (extras != null) {
+                filePath = extras.getString("filePath");
+                for (String token : extras.getStringArray("tokens")) {
+                    tokens.add(token);
                 }
-
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException(e);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
             }
+            if (filePath != "") {
+                for (File file : new File(filePath).listFiles()) {
+                    retriever.setDataSource(file.getAbsolutePath());
+                    String timeString = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    duration += Long.parseLong(timeString) / 1000;
+                }
+                transcribeRecording(filePath);
+            }
+
+
+
+            File transcription = new File(filePath + ".txt");
+            if (!transcription.exists()) {
+                wordCount = -1;
+                tokenCount = -1;
+            } else {
+                try {
+                    FileReader reader = new FileReader(transcription);
+                    BufferedReader buf = new BufferedReader(reader);
+                    String line = buf.readLine();
+                    wordCount = 0;
+                    tokenCount = 0;
+                    while (line != null) {
+                        String[] words = line.split("\\s+");
+                        wordCount += words.length;
+                        for (String word : words) {
+                            if (tokens.contains(word.toLowerCase())) {
+                                tokenCount++;
+                            }
+                        }
+                        line = buf.readLine();
+                    }
+
+                    setFinalScore(wordCount, tokenCount, duration);
+                    uploadTranscript(transcription);
+
+                } catch (FileNotFoundException e) {
+                    throw new RuntimeException(e);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        } catch (Exception e) {
+            binding.wordCount.setText(e.toString());
         }
-        setFinalScore(wordCount, tokenCount, duration);
 
         binding.continueButton.setOnClickListener((View v) -> {
             Intent i = new Intent(SessionEndActivity.this, MainActivity.class);
@@ -116,9 +138,9 @@ public class SessionEndActivity extends AppCompatActivity {
                         TimeUnit.HOURS.toMinutes(TimeUnit.SECONDS.toHours(duration)), // The change is in this line
                 TimeUnit.SECONDS.toSeconds(duration) -
                         TimeUnit.MINUTES.toSeconds(TimeUnit.SECONDS.toMinutes(duration))));
-        float score = 0;
-        float WPS = 0;
-        float TPS = 0;
+        score = 0;
+        WPS = 0;
+        TPS = 0;
         try {
             score = Math.min((2 * tokenCount + wordCount) / (30f * (duration.floatValue() / 60f)), 10);
             WPS = wordCount / (duration.floatValue() / 60f);
@@ -128,6 +150,7 @@ public class SessionEndActivity extends AppCompatActivity {
         }
         binding.wordsPerMinute.setText("Words / minute: " + WPS);
         binding.tokensPerMinute.setText("Tokens / minute: " + TPS);
+        binding.scoreBar.setProgress((int) (score*10));
     }
 
     private void initializeClient() {
@@ -165,22 +188,24 @@ public class SessionEndActivity extends AppCompatActivity {
                 throw new RuntimeException(e);
             }
             datas.add(ByteString.copyFrom(bytes));
-            item.delete();
+            //item.delete();
         }
         try {
             for (ByteString data : datas) {
+                RecognitionConfig config = RecognitionConfig.newBuilder()
+                        .setEncoding(RecognitionConfig.AudioEncoding.AMR_WB)
+                        .setLanguageCode("en-us")
+                        .setSampleRateHertz(16000)
+                        .build();
+                RecognitionAudio audio = RecognitionAudio.newBuilder()
+                        .setContent(data).build();
+
                 RecognizeRequest req = RecognizeRequest.newBuilder().
                         setConfig(
-                                RecognitionConfig.newBuilder()
-                                        .setEncoding(RecognitionConfig.AudioEncoding.AMR_WB)
-                                        .setLanguageCode("en-us")
-                                        .setSampleRateHertz(16000)
-                                        .build()
+                                config
                         )
                         .setAudio(
-                                RecognitionAudio.newBuilder()
-                                        .setContent(data)
-                                        .build()
+                                audio
                         ).build();
                 RecognizeResponse response = speechClient.recognize(req);
                 for (SpeechRecognitionResult result : response.getResultsList()) {
@@ -190,15 +215,47 @@ public class SessionEndActivity extends AppCompatActivity {
                     writer.write(" ".getBytes());
                 }
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
         try {
             writer.close();
-            file.delete();
+            //file.delete();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
+    private void uploadTranscript(File transcript){
+        // Generate a unique file name for the uploaded media
+
+        try {
+            StorageReference mediaRef = FirebaseStorage.getInstance().getReference().child(Info.getInstance().getCurrentPatient().getName())
+                    .child("sessions/" + transcript.getName());
+
+            // Upload the media file to Firebase Storage
+            mediaRef.putFile(Uri.fromFile(transcript))
+                    .addOnSuccessListener(taskSnapshot -> {
+                        // Get the download URL after the upload completes successfully
+                        mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                                    String downloadUrl = uri.toString();
+                                    StorageMetadata data = new StorageMetadata.Builder()
+                                            .setCustomMetadata("word count", String.valueOf(wordCount))
+                                            .setCustomMetadata("token count", String.valueOf(tokenCount))
+                                            .setCustomMetadata("wps", String.valueOf(WPS))
+                                            .setCustomMetadata("score", String.valueOf(score))
+                                            .setCustomMetadata("tps", String.valueOf(TPS)).build();
+                                    mediaRef.updateMetadata(data);
+                                })
+                                .addOnFailureListener(e -> {
+                                    Toast.makeText(this, "Failed to get download URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                });
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    });
+        } catch (Exception e) {
+            binding.wordCount.setText(e.toString());
+        }
+    }
 }

@@ -157,7 +157,8 @@ public class MediaFragment extends Fragment {
 
     @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private void fetchMediaFromDatabase() {
-        StorageReference mediaRef = storageReference.child("media");
+        StorageReference mediaRef = storageReference.child(Info.getInstance().getCurrentPatient().getName())
+                .child("media");
         Task<Void> task = mediaRef.listAll().onSuccessTask(listResult -> {
             List<Task<MediaItem>> getTasks = listResult.getItems()
                     .stream()
@@ -166,17 +167,17 @@ public class MediaFragment extends Fragment {
                         Task<Uri> downloadURLTask = item.getDownloadUrl();
                         Task<StorageMetadata> metadataTask = item.getMetadata();
                         return Tasks.whenAll(new Task[]{downloadURLTask, metadataTask})
-                                .onSuccessTask((x) -> {
-                                    MediaItem mediaItem = new MediaItem();
-                                    mediaItem.setMediaUri(downloadURLTask.getResult().toString());
-                                    mediaItem.setName(item.getName());
-                                    mediaItem.setKeywords(metadataTask.getResult()
-                                            .getCustomMetadata("keywords"));
-                                    mediaItem.setMediaType(metadataTask.getResult()
-                                            .getContentType());
-                                    mediaList.add(mediaItem);
-                                    return Tasks.forResult(mediaItem);
-                                });
+                            .onSuccessTask((x) -> {
+                                MediaItem mediaItem = new MediaItem();
+                                mediaItem.setMediaUri(downloadURLTask.getResult().toString());
+                                mediaItem.setName(item.getName());
+                                mediaItem.setKeywords(metadataTask.getResult()
+                                        .getCustomMetadata("keywords"));
+                                mediaItem.setMediaType(metadataTask.getResult()
+                                        .getContentType());
+                                mediaList.add(mediaItem);
+                                return Tasks.forResult(mediaItem);
+                            });
                     }).toList();
             return Tasks.whenAll(getTasks);
         });

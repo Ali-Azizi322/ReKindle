@@ -14,7 +14,7 @@
         <!-- Customize your theme here. -->
     </style>
 
-    <style name="ThemeOverlay.ReKindle.FullscreenContainer" parent="">
+    <style name="ThemeOverlay.ReKindle.FullscreenContainer" parent="Theme.AppCompat.Light.DarkActionBar">
         <item name="fullscreenBackgroundColor">@color/purple_700</item>
         <item name="fullscreenTextColor">@color/purple_500</item>
     </style>

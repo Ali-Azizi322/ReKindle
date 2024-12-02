@@ -3,6 +3,7 @@ package com.example.rekindle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -35,7 +36,6 @@ public class PatientAdapter extends RecyclerView.Adapter<PatientAdapter.PatientV
 
         // Set the patient data to the corresponding TextViews
         holder.nameTextView.setText(patient.getName());
-        holder.ageTextView.setText(String.valueOf(patient.getAge()));
     }
 
     // Return the number of patients in the list
@@ -52,12 +52,16 @@ public class PatientAdapter extends RecyclerView.Adapter<PatientAdapter.PatientV
 
     // ViewHolder to hold each item view (for better performance)
     public static class PatientViewHolder extends RecyclerView.ViewHolder {
-        TextView nameTextView, ageTextView;
+        TextView nameTextView;
+        Button setButton;
 
         public PatientViewHolder(View itemView) {
             super(itemView);
             nameTextView = itemView.findViewById(R.id.patient_name);
-            ageTextView = itemView.findViewById(R.id.patient_age);
+            setButton = itemView.findViewById(R.id.setButton);
+            setButton.setOnClickListener( (v) -> {
+                Info.getInstance().setCurrentPatient(nameTextView.getText().toString());
+            });
         }
     }
 }

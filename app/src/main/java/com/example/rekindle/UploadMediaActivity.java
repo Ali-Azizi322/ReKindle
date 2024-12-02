@@ -101,20 +101,21 @@ public class UploadMediaActivity extends Activity {
 
         // Generate a unique file name for the uploaded media
         String fileName = UUID.randomUUID().toString();
-        StorageReference mediaRef = firebaseStorage.getReference().child("media/" + fileName);
+        StorageReference mediaRef = firebaseStorage.getReference().child(Info.getInstance().getCurrentPatient().getName())
+                .child("media/" + fileName);
 
         // Upload the media file to Firebase Storage
         mediaRef.putFile(mediaUri)
                 .addOnSuccessListener(taskSnapshot -> {
                     // Get the download URL after the upload completes successfully
                     mediaRef.getDownloadUrl().addOnSuccessListener(uri -> {
-                                String downloadUrl = uri.toString();
-                                StorageMetadata data = mediaRef.getMetadata().getResult();
-                                saveMediaToDatabase(name, keywords, downloadUrl, data.getContentType());
                             })
                             .addOnFailureListener(e -> {
                                 Toast.makeText(this, "Failed to get download URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                             });
+                    StorageMetadata metadata = new StorageMetadata.Builder()
+                            .setCustomMetadata("tokens", keywords).build();
+                    mediaRef.updateMetadata(metadata);
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(this, "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -123,20 +124,20 @@ public class UploadMediaActivity extends Activity {
 
     private void saveMediaToDatabase(String name, String keywords, String downloadUrl, String type) {
         // Create a media item object with name, keywords, and URL
-        MediaItem mediaItem = new MediaItem(name, keywords, downloadUrl, type);
-
-        // Save media item to Firebase Realtime Database (add your implementation here)
-        DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("media");
-        String mediaId = databaseReference.push().getKey();
-        if (mediaId != null) {
-            databaseReference.child(mediaId).setValue(mediaItem)
-                    .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(this, "Media uploaded successfully!", Toast.LENGTH_SHORT).show();
-                        finish(); // Finish activity and go back to the previous screen
-                    })
-                    .addOnFailureListener(e -> {
-                        Toast.makeText(this, "Failed to save media: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                    });
-        }
+//        MediaItem mediaItem = new MediaItem(name, keywords, downloadUrl, type);
+//
+//        // Save media item to Firebase Realtime Database (add your implementation here)
+//        DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("media");
+//        String mediaId = databaseReference.push().getKey();
+//        if (mediaId != null) {
+//            databaseReference.child(mediaId).setValue(mediaItem)
+//                    .addOnSuccessListener(aVoid -> {
+//                        Toast.makeText(this, "Media uploaded successfully!", Toast.LENGTH_SHORT).show();
+//                        finish(); // Finish activity and go back to the previous screen
+//                    })
+//                    .addOnFailureListener(e -> {
+//                        Toast.makeText(this, "Failed to save media: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+//                    });
+//        }
     }
 }

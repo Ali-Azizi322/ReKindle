@@ -1,4 +1,5 @@
 package com.example.rekindle;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -11,50 +12,48 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.fragment.app.Fragment;
 
+import com.example.rekindle.databinding.FragmentMetricsBinding;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
+import com.github.mikephil.charting.formatter.ValueFormatter;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageMetadata;
+import com.google.firebase.storage.StorageReference;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 
 public class MetricsFragment extends Fragment {
 
-    private Spinner session_spinner;
-    private ProgressBar wordsPerMinProgress, totalWordsProgress, promptsPerMinProgress, totalPromptsProgress;
-    private TextView finalScoreValue;
-    private LineChart lineChart;
-    private DatabaseReference databaseReference;
+    private StorageReference storageReference;
     private HashMap<String, SessionData> sessionDataMap;
+    private FragmentMetricsBinding binding;
 
+    @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         // Inflate the layout for this fragment
-        View view = inflater.inflate(R.layout.fragment_metrics, container, false);
+
+        binding = FragmentMetricsBinding.inflate(inflater, container, false);
 
         // Initialize UI components
-        session_spinner = view.findViewById(R.id.session_spinner);
-        wordsPerMinProgress = view.findViewById(R.id.words_per_min_progress);
-        totalWordsProgress = view.findViewById(R.id.total_words_progress);
-        promptsPerMinProgress = view.findViewById(R.id.prompts_per_min_progress);
-        totalPromptsProgress = view.findViewById(R.id.total_prompts_progress);
-        finalScoreValue = view.findViewById(R.id.final_score_value);
-        lineChart = view.findViewById(R.id.line_chart);
 
         // Initialize Firebase Database reference
-        databaseReference = FirebaseDatabase.getInstance().getReference("sessions");
+        storageReference = FirebaseStorage.getInstance().getReference();
 
         // Initialize session data map
         sessionDataMap = new HashMap<>();
@@ -62,42 +61,73 @@ public class MetricsFragment extends Fragment {
         // Load sessions from Firebase
         loadSessionData();
 
-        return view;
+        return binding.getRoot();
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private void loadSessionData() {
         // Fetch sessions data from Firebase
-        databaseReference.addValueEventListener(new ValueEventListener() {
+        StorageReference databaseReference = storageReference.child(Info.getInstance().getCurrentPatient().getName())
+                        .child("sessions");
+
+        List<Entry> chartEntries = new ArrayList<Entry>();
+        databaseReference.listAll().onSuccessTask((listResult)-> {
+            sessionDataMap.clear(); // Clear previous data
+            List<Task<Entry>> getTasks = listResult.getItems()
+                .stream()
+                .map(item -> {
+
+                    Task<Uri> downloadURLTask = item.getDownloadUrl();
+                    Task<StorageMetadata> metadataTask = item.getMetadata();
+                    return Tasks.whenAll(new Task[]{downloadURLTask, metadataTask})
+                        .onSuccessTask( (x) -> {
+                            String sessionId = item.getName().replace("_", " ");
+                            sessionId = sessionId.substring(0, sessionId.length() - 4);
+                            String[] sessionInfo = sessionId.split(" ");
+                            SessionData sessionData = new SessionData();
+                            StorageMetadata metadata = metadataTask.getResult();
+                            sessionData.setFinalScore(Float.parseFloat(metadata.getCustomMetadata("score")));
+                            sessionData.setTotalPrompts(Integer.parseInt(metadata.getCustomMetadata("token count")));
+                            sessionData.setPromptsPerMin(Float.parseFloat(metadata.getCustomMetadata("tps")));
+                            sessionData.setTotalWords(Integer.parseInt(metadata.getCustomMetadata("word count")));
+                            sessionData.setWordsPerMin(Float.parseFloat(metadata.getCustomMetadata("wps")));
+
+                            item.getBytes(1024*1024).addOnSuccessListener((bytes) -> {
+                                sessionData.setTranscript(new String(bytes));
+                            });
+
+                            // Add session data to the map
+                            sessionDataMap.put(sessionId, sessionData);
+                             Entry entry = new Entry(0f,0f);
+                            // Extract year and final score for LineChart
+                            if (sessionData != null) {
+                                Calendar cal = Calendar.getInstance();
+                                cal.setTimeInMillis(metadata.getCreationTimeMillis());
+                                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+                                String[] date = sdf.format(cal.getTime()).split("-");
+                                int year = Integer.parseInt(date[0]);
+                                int month = Integer.parseInt(date[1]);
+                                int day = Integer.parseInt(date[2]);
+                                int sessionNumber = Math.min(Integer.parseInt(sessionInfo[sessionInfo.length - 1])
+                                        , 99);
+                                entry.setX((year*1000000f + month*10000f + day*100f + sessionNumber) / 10000f);
+                                entry.setY(sessionData.getFinalScore());
+                                chartEntries.add(entry);
+                            }
+
+                            return Tasks.forResult(entry);
+                        });
+            }).toList();
+            return Tasks.whenAll(getTasks);
+        }).addOnSuccessListener( (x) -> {
+            populateSpinner();
+
+            // Update LineChart with extracted data
+            updateLineChart(chartEntries);
+        }).addOnFailureListener(new OnFailureListener() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                sessionDataMap.clear(); // Clear previous data
-                List<Entry> chartEntries = new ArrayList<>(); // Data for LineChart
-
-                for (DataSnapshot sessionSnapshot : snapshot.getChildren()) {
-                    String sessionId = sessionSnapshot.getKey(); // Session key (e.g., "2024-11-30 / 17:20")
-                    SessionData sessionData = sessionSnapshot.getValue(SessionData.class);
-
-                    // Add session data to the map
-                    sessionDataMap.put(sessionId, sessionData);
-
-                    // Extract year and final score for LineChart
-                    if (sessionData != null) {
-                        String[] sessionDateParts = sessionId.split(" ")[0].split("-");
-                        int year = Integer.parseInt(sessionDateParts[0]);
-                        chartEntries.add(new Entry(year, sessionData.getFinalScore()));
-                    }
-                }
-
-                // Populate spinner with session IDs
-                populateSpinner();
-
-                // Update LineChart with extracted data
-                updateLineChart(chartEntries);
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                // Handle database error
+            public void onFailure(@NonNull Exception e) {
+                binding.timelineLabel.setText(e.toString());
             }
         });
     }
@@ -112,10 +142,10 @@ public class MetricsFragment extends Fragment {
                 sessionIds
         );
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        session_spinner.setAdapter(adapter);
+        binding.sessionSpinner.setAdapter(adapter);
 
         // Set listener for spinner selection
-        session_spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        binding.sessionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String selectedSessionId = sessionIds[position];
@@ -135,11 +165,15 @@ public class MetricsFragment extends Fragment {
 
         if (selectedSession != null) {
             // Update progress bars and final score value
-            wordsPerMinProgress.setProgress(selectedSession.getWordsPerMin());
-            totalWordsProgress.setProgress(selectedSession.getTotalWords());
-            promptsPerMinProgress.setProgress(selectedSession.getPromptsPerMin());
-            totalPromptsProgress.setProgress(selectedSession.getTotalPrompts());
-            finalScoreValue.setText(String.valueOf(selectedSession.getFinalScore()));
+            binding.wordsPerMinProgress.setProgress((int) selectedSession.getWordsPerMin());
+            binding.totalWordsProgress.setProgress(selectedSession.getTotalWords());
+            binding.wordsText.setText("words:" + selectedSession.getTotalWords());
+            binding.promptsPerMinProgress.setProgress((int) selectedSession.getPromptsPerMin());
+            binding.totalPromptsProgress.setProgress(selectedSession.getTotalPrompts());
+            binding.promptsText.setText("tokens:" + selectedSession.getTotalWords());
+            binding.finalScoreValue.setText(String.valueOf(selectedSession.getFinalScore()));
+
+            binding.transcriptText.setText(selectedSession.getTranscript());
         }
     }
 
@@ -150,50 +184,56 @@ public class MetricsFragment extends Fragment {
         }
 
         // Create LineDataSet
-        LineDataSet lineDataSet = new LineDataSet(chartEntries, "Scores by Year");
+        LineDataSet lineDataSet = new LineDataSet(chartEntries, "Scores by session");
         lineDataSet.setLineWidth(2f);
         lineDataSet.setCircleRadius(5f);
         lineDataSet.setColor(getResources().getColor(R.color.green_700));
         lineDataSet.setCircleColor(getResources().getColor(R.color.green_700));
         lineDataSet.setValueTextSize(10f);
+        //lineChart.setVisibleXRangeMinimum();
 
         // Create LineData
         LineData lineData = new LineData(lineDataSet);
 
         // Configure x-axis and y-axis
-        XAxis xAxis = lineChart.getXAxis();
+        XAxis xAxis = binding.lineChart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
-        xAxis.setGranularity(1f); // Ensure only integer years are displayed
+        //binding.lineChart.setVisibleXRange(9999999999L,9999999999L);
         xAxis.setLabelCount(chartEntries.size(), true);
+        xAxis.setValueFormatter(new MyValueFormatter());
 
-        YAxis leftAxis = lineChart.getAxisLeft();
+        YAxis leftAxis = binding.lineChart.getAxisLeft();
         leftAxis.setGranularity(10f); // Set steps for y-axis (optional)
 
-        YAxis rightAxis = lineChart.getAxisRight();
+        YAxis rightAxis = binding.lineChart.getAxisRight();
         rightAxis.setEnabled(false); // Disable right y-axis
 
+        binding.lineChart.getLegend().setEnabled(false);
+        binding.lineChart.getDescription().setEnabled(false);
+
         // Set data and refresh the chart
-        lineChart.setData(lineData);
-        lineChart.invalidate(); // Refresh chart
+        binding.lineChart.setData(lineData);
+        binding.lineChart.invalidate(); // Refresh chart
     }
 
     // Inner class to represent session data structure
     public static class SessionData {
-        private int wordsPerMin;
+        private float wordsPerMin;
         private int totalWords;
-        private int promptsPerMin;
+        private float promptsPerMin;
         private int totalPrompts;
-        private int finalScore;
+        private float finalScore;
+        private String transcript;
 
         // Default constructor required for Firebase
         public SessionData() {}
 
         // Getters and setters
-        public int getWordsPerMin() {
+        public float getWordsPerMin() {
             return wordsPerMin;
         }
 
-        public void setWordsPerMin(int wordsPerMin) {
+        public void setWordsPerMin(float wordsPerMin) {
             this.wordsPerMin = wordsPerMin;
         }
 
@@ -205,11 +245,11 @@ public class MetricsFragment extends Fragment {
             this.totalWords = totalWords;
         }
 
-        public int getPromptsPerMin() {
+        public float getPromptsPerMin() {
             return promptsPerMin;
         }
 
-        public void setPromptsPerMin(int promptsPerMin) {
+        public void setPromptsPerMin(float promptsPerMin) {
             this.promptsPerMin = promptsPerMin;
         }
 
@@ -221,12 +261,33 @@ public class MetricsFragment extends Fragment {
             this.totalPrompts = totalPrompts;
         }
 
-        public int getFinalScore() {
+        public float getFinalScore() {
             return finalScore;
         }
 
-        public void setFinalScore(int finalScore) {
+        public void setFinalScore(float finalScore) {
             this.finalScore = finalScore;
+        }
+
+        public String getTranscript() {
+            return transcript;
+        }
+
+        public void setTranscript(String transcript) {
+            this.transcript = transcript;
+        }
+    }
+
+    private class MyValueFormatter extends ValueFormatter {
+        @Override
+        public String getFormattedValue(float value) {
+            value *= 10000;
+            int year = (int) Math.floor(value / 1000000);
+            int month = (int) Math.floor((value % 1000000) / 10000);
+            int day = (int) Math.floor((value % 10000) / 100);
+            int sessionNumber = (int) Math.floor(value % 100);
+
+            return String.format("%4d-%2d-%2d-%2d", year, month, day, sessionNumber);
         }
     }
 }

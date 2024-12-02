@@ -1,5 +1,6 @@
 package com.example.rekindle;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -11,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.rekindle.databinding.ActivityAddPatientBinding;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
@@ -31,14 +31,18 @@ public class AddPatientActivity extends AppCompatActivity {
         try {
             storageReference = FirebaseStorage.getInstance().getReference();
 
-            binding.buttonAddPatient.setOnClickListener(v -> addPatient());
+            binding.buttonAddPatient.setOnClickListener(v -> {
+                addPatient();
+                Intent intent = new Intent(AddPatientActivity.this, MainActivity.class);
+                startActivity(intent);
+            });
         } catch (Exception e) {
             binding.textView2.setText(e.toString());
         }
     }
 
     private void addPatient() {
-        String patientName = binding.editTextPatientName.getText().toString().trim();
+        String patientName = binding.editTextPatientName.getText().toString().trim().replace(" ","_");
         String patientAgeString = binding.editTextPatientAge.getText().toString().trim();
 
         if (patientName.isEmpty() || patientAgeString.isEmpty()) {
@@ -68,16 +72,6 @@ public class AddPatientActivity extends AppCompatActivity {
         StorageReference patientRef = storageReference.child("patients");
 
         //ignore this for now
-//        Uri uri = JSONHandler.makeNew(patient.getName()).getUri();
-//        patientRef.putFile()
-//        .document(patientId).set(patient)
-//                .addOnSuccessListener(aVoid -> {
-//                    Toast.makeText(this, "Patient added successfully!", Toast.LENGTH_SHORT).show();
-//                    finish(); // Return to the previous screen
-//                })
-//                .addOnFailureListener(e -> {
-//                    Log.e("AddPatientActivity", "Error adding patient", e);
-//                    Toast.makeText(this, "Failed to add patient", Toast.LENGTH_SHORT).show();
-//                });
+        Info.getInstance().AddPatient(patient.getName());
     }
 }
