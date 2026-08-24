@@ -1,0 +1,77 @@
+package com.example.rekindle;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+
+import com.example.rekindle.databinding.ActivityMainBinding;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.FirebaseDatabase;
+
+public class MainActivity extends AppCompatActivity {
+    private ActivityMainBinding binding;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        Info.getInstance();
+        super.onCreate(savedInstanceState);
+
+        // Initialize Firebase
+        FirebaseDatabase.getInstance(); // For Realtime Database
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+
+        if (auth.getCurrentUser() == null) {
+            // Redirect to Login if user is not authenticated
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        // Set default fragment (e.g., UserFragment)
+        loadFragment(new UserFragment());
+
+        // Set up bottom navigation
+        binding.bottomNavigationView.setOnItemSelectedListener(new BottomNavigationView.OnItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(@NonNull MenuItem item) {
+                Fragment selectedFragment = null;
+                int itemId = item.getItemId();
+
+                if (itemId == R.id.nav_user) {
+                    selectedFragment = new UserFragment();
+                } else if (itemId == R.id.nav_switch) {
+                    selectedFragment = new SwitchFragment();
+                } else if (itemId == R.id.nav_check) {
+                    Intent i = new Intent(MainActivity.this, SessionActivity.class);
+                    startActivity(i);
+                } else if (itemId == R.id.nav_metrics) {
+                    selectedFragment = new MetricsFragment();
+                } else if (itemId == R.id.nav_media) {
+                    selectedFragment = new MediaFragment();
+                }
+
+                if (selectedFragment != null) {
+                    loadFragment(selectedFragment);
+                    return true;
+                }
+                return false;
+            }
+        });
+    }
+
+    // Helper method to load a fragment
+    private void loadFragment(Fragment fragment) {
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.frame_layout, fragment)
+                .commit();
+    }
+}
